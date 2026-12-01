@@ -3,13 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BikeMAP v0.8 — Digitálna cyklistická a outdoorová kronika</title>
+  <title>BikeMAP v0.9 — Digitálna cyklistická a outdoorová kronika</title>
   <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png" />
   <link rel="shortcut icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" sizes="512x512" href="./favicon.png" />
   <meta name="theme-color" id="metaThemeColor" content="#0f1419" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="BikeMAP" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <script>
+    (function injectDynamicPwaManifest() {
+      try {
+        if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+        const baseUrl = new URL('./', location.href).href;
+        const iconUrl = new URL('./favicon.png', location.href).href;
+        const manifest = {
+          name: 'BikeMAP — Cyklistická a outdoorová kronika',
+          short_name: 'BikeMAP',
+          description: 'Osobná cyklistická, outdoorová a multi-sport kronika s Garmin importom a heatmapou trás.',
+          id: baseUrl,
+          start_url: location.href.split('#')[0],
+          scope: baseUrl,
+          display: 'standalone',
+          orientation: 'any',
+          background_color: '#0f1419',
+          theme_color: '#0f1419',
+          icons: [
+            { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.id = 'pwaManifestLink';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
@@ -568,6 +600,51 @@
       background: var(--bg); color: var(--text); border: 1px solid var(--border);
       cursor: pointer;
     }
+
+    /* v0.9 Universal Column Sorting & PWA Install Button */
+    .install-btn {
+      padding: 4px 10px; font-size: 12px; font-weight: 700; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      margin-left: 2px; white-space: nowrap;
+    }
+    .install-btn:hover {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .install-btn.ready {
+      background: linear-gradient(135deg, #0284c7, #22c55e);
+      color: #fff; border-color: transparent;
+      box-shadow: 0 2px 10px rgba(34, 197, 94, 0.28);
+    }
+    .install-btn.ready:hover { filter: brightness(1.08); }
+
+    th.sortable-th {
+      cursor: pointer; user-select: none; transition: color 0.14s, background 0.14s;
+    }
+    th.sortable-th:hover {
+      color: var(--text); background: var(--bg-hover);
+    }
+    th.sortable-th::after {
+      content: ' ⇅'; font-size: 10px; opacity: 0.35; margin-left: 3px; font-weight: 600;
+    }
+    th.sortable-th:hover::after { opacity: 0.8; }
+    th.sortable-th[data-sort-dir="asc"],
+    th.sortable-th[data-sort-dir="desc"] {
+      color: var(--accent);
+    }
+    th.sortable-th[data-sort-dir="asc"]::after {
+      content: ' ▲'; opacity: 1; color: var(--accent);
+    }
+    th.sortable-th[data-sort-dir="desc"]::after {
+      content: ' ▼'; opacity: 1; color: var(--accent);
+    }
+    .diary-subday { display: none; }
+    table.diary-sorted .diary-subday { display: inline; }
+    .pwa-step-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px 14px; margin-bottom: 10px; font-size: 13px;
+    }
+    .pwa-step-box strong { color: var(--text); }
   </style>
 </head>
 <body>
@@ -580,7 +657,8 @@
     <img src="./favicon.png" alt="BikeMAP" class="brand-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
     <span style="display:none; font-size:20px;">🚴</span>
     <span>BikeMAP</span>
-    <span class="brand-badge">v0.8</span>
+    <span class="brand-badge">v0.9</span>
+    <button id="pwaInstallBtn" class="install-btn" onclick="triggerPwaInstall()" title="Inštalovať BikeMAP ako aplikáciu na plochu PC / mobilu">📲 Inštalovať</button>
   </div>
   <div class="topbar-actions">
     <span id="syncPill" class="sync-pill empty"><span class="dot"></span><span id="syncText">Bez dát</span></span>
@@ -685,7 +763,7 @@
 
     <div class="card" style="padding:0; overflow:hidden;">
       <div class="table-wrap" style="border:none;">
-        <table>
+        <table id="diaryTable" data-native-sort="diary">
           <thead>
             <tr>
               <th style="width:58px;">Deň</th>
@@ -1405,12 +1483,17 @@
         <input id="hmModalSearch" type="text" placeholder="Hľadať v zobrazených trasách..." style="flex:1; min-width:200px;" oninput="renderHeatmapRoutesModal(true)" />
         <label style="font-size:12px; display:inline-flex; align-items:center; gap:5px; color:var(--text-muted);">
           Zoradiť:
-          <select id="hmModalSort" style="font-size:12px; padding:5px 8px;" onchange="renderHeatmapRoutesModal(true)">
-            <option value="dateDesc">Dátum (najnovšie)</option>
-            <option value="dateAsc">Dátum (najstaršie)</option>
-            <option value="kmDesc">Vzdialenosť (najdlhšie)</option>
-            <option value="elevDesc">Prevýšenie (najvyššie)</option>
-            <option value="secDesc">Čas (najdlhšie)</option>
+          <select id="hmModalSort" style="font-size:12px; padding:5px 8px;" onchange="onHmModalSortSelectChange(this.value)">
+            <option value="date:desc">Dátum (najnovšie)</option>
+            <option value="date:asc">Dátum (najstaršie)</option>
+            <option value="km:desc">Vzdialenosť (najdlhšie)</option>
+            <option value="km:asc">Vzdialenosť (najkratšie)</option>
+            <option value="elev:desc">Prevýšenie (najvyššie)</option>
+            <option value="elev:asc">Prevýšenie (najnižšie)</option>
+            <option value="sec:desc">Čas (najdlhšie)</option>
+            <option value="sec:asc">Čas (najkratšie)</option>
+            <option value="title:asc">Názov (A → Z)</option>
+            <option value="category:asc">Šport (A → Z)</option>
           </select>
         </label>
         <span id="hmModalCountInfo" class="card-sub" style="font-family:var(--mono);"></span>
@@ -1422,6 +1505,26 @@
       <div style="display:flex; gap:8px;">
         <button id="hmModalLoadMoreBtn" class="sm" style="display:none;" onclick="loadMoreHeatmapModalRows()">Zobraziť ďalšie</button>
         <button class="primary" onclick="closeModal('hmRoutesModal')">Zavrieť</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PWA INSTALL GUIDE & OPTIONAL OFFLINE FILES MODAL (v0.9) -->
+<div id="pwaInstallModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('pwaInstallModal')">
+  <div class="modal" style="max-width:580px;">
+    <div class="modal-head">
+      <div>
+        <h3 style="margin:0;">📲 Inštalácia BikeMAP na plochu PC / mobilu</h3>
+        <div class="card-sub">Používajte BikeMAP ako samostatnú aplikáciu s ikonou <code>favicon.png</code></div>
+      </div>
+      <button class="sm" onclick="closeModal('pwaInstallModal')">✕</button>
+    </div>
+    <div class="modal-body" id="pwaInstallModalBody"></div>
+    <div class="modal-foot">
+      <div class="card-sub">Podpora pre Windows (Chrome / Edge / Brave), Android aj iOS</div>
+      <div style="display:flex; gap:8px;">
+        <button class="primary" onclick="closeModal('pwaInstallModal')">Zavrieť</button>
       </div>
     </div>
   </div>
@@ -1463,7 +1566,7 @@ const MONTH_PALETTE = [
 
 function createEmptyDb() {
   return {
-    meta: { version: '0.8', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
+    meta: { version: '0.9', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
     catalogs: {
       bikes: [
         { id: 'comp1998',  name: 'Comp 1998',              type: 'mtb',    year: 1998, color: '#94a3b8' },
@@ -1523,6 +1626,8 @@ const state = {
   diaryYear: new Date().getFullYear(),
   diaryMonth: new Date().getMonth() + 1,
   diaryCatFilter: 'all',
+  diarySort: null,
+  searchSort: { col: 'date', dir: 'desc' },
   profileYear: new Date().getFullYear(),
   goalsYear: new Date().getFullYear(),
   garageYear: new Date().getFullYear(),
@@ -1661,7 +1766,7 @@ function refreshDbSizeEstimate() {
 
 function persistLocal(incrementDirty = false) {
   if (incrementDirty) state.dirtyCount++;
-  state.db.meta.version = '0.8';
+  state.db.meta.version = '0.9';
   state.db.meta.updatedAt = new Date().toISOString();
   try { localStorage.setItem(LS_DIRTY_KEY, String(state.dirtyCount)); } catch (e) {}
   refreshDbSizeEstimate();
@@ -2358,6 +2463,7 @@ function getDiaryDefaultDate() {
 }
 function onDiaryYearChange() {
   state.diaryYear = Number(document.getElementById('diaryYearSelect').value);
+  state.diarySort = null;
   renderDiary();
 }
 function addNewYear() {
@@ -2396,7 +2502,7 @@ function renderDiary() {
     const mActs = yearActs.filter(a => parseDateParts(a.date).m === mNum);
     const bCnt = mActs.filter(a => a.category === 'bike').length;
     const oCnt = mActs.length - bCnt;
-    return `<button class="month-btn ${state.diaryMonth === mNum ? 'active' : ''}" onclick="state.diaryMonth=${mNum};renderDiary();">
+    return `<button class="month-btn ${state.diaryMonth === mNum ? 'active' : ''}" onclick="state.diaryMonth=${mNum};state.diarySort=null;renderDiary();">
       <span class="m-name">${mn}</span>
       <span class="m-cnt">${bCnt}${oCnt > 0 ? `+${oCnt}` : ''}</span>
     </button>`;
@@ -2469,13 +2575,13 @@ function renderDiary() {
       for (const ba of dayBike) {
         bikeSeq++; cumKm += Number(ba.km)||0; cumSec += Number(ba.sec)||0; cumEl += Number(ba.elev)||0;
       }
-      html += `<tr class="empty-day ${isWknd ? 'weekend' : ''}">
-        <td><strong>${d}.</strong> <span class="muted" style="font-size:11px;">${WEEKDAYS[wd]}</span></td>
-        <td class="num"></td><td class="num"></td><td></td>
-        <td class="muted" style="font-size:12px;">—</td><td></td>
-        <td class="num"></td><td class="num muted">${cumKm > 0 ? fmtNum(cumKm, 2) : ''}</td>
-        <td class="num"></td><td class="num muted">${cumSec > 0 ? fmtTime(cumSec) : ''}</td>
-        <td class="num"></td><td class="num muted">${cumEl > 0 ? fmtInt(cumEl) : ''}</td>
+      html += `<tr class="empty-day ${isWknd ? 'weekend' : ''}" data-day="${d}">
+        <td data-sort-val="${d * 100}"><strong>${d}.</strong> <span class="muted" style="font-size:11px;">${WEEKDAYS[wd]}</span></td>
+        <td class="num" data-sort-val=""></td><td class="num" data-sort-val=""></td><td data-sort-val=""></td>
+        <td class="muted" style="font-size:12px;" data-sort-val="">—</td><td data-sort-val=""></td>
+        <td class="num" data-sort-val=""></td><td class="num muted" data-sort-val="${cumKm > 0 ? cumKm.toFixed(2) : ''}">${cumKm > 0 ? fmtNum(cumKm, 2) : ''}</td>
+        <td class="num" data-sort-val=""></td><td class="num muted" data-sort-val="${cumSec > 0 ? cumSec : ''}">${cumSec > 0 ? fmtTime(cumSec) : ''}</td>
+        <td class="num" data-sort-val=""></td><td class="num muted" data-sort-val="${cumEl > 0 ? cumEl : ''}">${cumEl > 0 ? fmtInt(cumEl) : ''}</td>
         <td><button class="sm" onclick="openActivityModal(null,'${iso}')" title="Pridať aktivitu">+</button></td>
       </tr>`;
     } else {
@@ -2520,24 +2626,26 @@ function renderDiary() {
           dtCell = Math.round(dayBikeTotalKm);
           dtShown = true;
         }
-        html += `<tr class="${isWknd ? 'weekend' : ''}">
-          <td>${idx === 0 ? `<strong>${d}.</strong> <span class="muted" style="font-size:11px;">${WEEKDAYS[wd]}</span>` : ''}</td>
-          <td class="num">${isBike ? bikeSeq : ''}</td>
-          <td class="num muted">${dtCell}</td>
-          <td><span class="badge ${cat.cls}">${cat.icon} ${cat.label}</span></td>
-          <td>
+        const hasTemp = a.temp !== null && a.temp !== undefined && a.temp !== '' && !isNaN(Number(a.temp));
+        const tempSortVal = hasTemp ? Number(a.temp) : '';
+        html += `<tr class="${isWknd ? 'weekend' : ''}" data-day="${d}">
+          <td data-sort-val="${d * 100 + idx}">${idx === 0 ? `<strong>${d}.</strong> <span class="muted" style="font-size:11px;">${WEEKDAYS[wd]}</span>` : `<span class="diary-subday"><strong>${d}.</strong> <span class="muted" style="font-size:11px;">${WEEKDAYS[wd]}</span></span>`}</td>
+          <td class="num" data-sort-val="${isBike ? bikeSeq : ''}">${isBike ? bikeSeq : ''}</td>
+          <td class="num muted" data-sort-val="${dtCell !== '' ? dtCell : ''}">${dtCell}</td>
+          <td data-sort-val="${esc(cat.label)}"><span class="badge ${cat.cls}">${cat.icon} ${cat.label}</span></td>
+          <td data-sort-val="${esc(a.title)}">
             ${bikeObj ? `<span class="bike-bar" style="background:${bikeObj.color}" title="${esc(bikeObj.name)}"></span>` : ''}
             <strong style="cursor:pointer;" onclick="openActivityModal('${a.id}')">${esc(a.title)}</strong>
             ${tags.join('')}
             ${a.note ? `<div class="muted" style="font-size:11px; margin-top:2px;">${esc(a.note)}</div>` : ''}
           </td>
-          <td class="num">${wObj ? wObj.icon + ' ' : ''}${a.temp !== null && a.temp !== undefined && a.temp !== '' ? a.temp + '°C' : ''}</td>
-          <td class="num"><strong>${a.km ? fmtNum(a.km, 2) : ''}</strong></td>
-          <td class="num muted">${isBike ? fmtNum(cumKm, 2) : ''}</td>
-          <td class="num">${a.sec ? fmtTime(a.sec) : ''}</td>
-          <td class="num muted">${isBike ? fmtTime(cumSec) : ''}</td>
-          <td class="num">${a.elev ? fmtInt(a.elev) : ''}</td>
-          <td class="num muted">${isBike ? fmtInt(cumEl) : ''}</td>
+          <td class="num" data-sort-val="${tempSortVal}">${wObj ? wObj.icon + ' ' : ''}${hasTemp ? a.temp + '°C' : ''}</td>
+          <td class="num" data-sort-val="${a.km ? Number(a.km) : ''}"><strong>${a.km ? fmtNum(a.km, 2) : ''}</strong></td>
+          <td class="num muted" data-sort-val="${isBike ? cumKm.toFixed(2) : ''}">${isBike ? fmtNum(cumKm, 2) : ''}</td>
+          <td class="num" data-sort-val="${a.sec ? Number(a.sec) : ''}">${a.sec ? fmtTime(a.sec) : ''}</td>
+          <td class="num muted" data-sort-val="${isBike ? cumSec : ''}">${isBike ? fmtTime(cumSec) : ''}</td>
+          <td class="num" data-sort-val="${a.elev ? Number(a.elev) : ''}">${a.elev ? fmtInt(a.elev) : ''}</td>
+          <td class="num muted" data-sort-val="${isBike ? cumEl : ''}">${isBike ? fmtInt(cumEl) : ''}</td>
           <td style="white-space:nowrap;">
             <button class="sm" onclick="openActivityModal('${a.id}')" title="Upraviť / Doplniť GPX">✏️</button>
             ${idx === 0 ? `<button class="sm" onclick="openActivityModal(null,'${iso}')" title="Pridať ďalšiu aktivitu v tento deň">+</button>` : ''}
@@ -2566,6 +2674,15 @@ function renderDiary() {
     </tr>
   `;
   tbody.innerHTML = html;
+  const diaryTbl = document.getElementById('diaryTable');
+  if (diaryTbl) {
+    if (state.diarySort && state.diarySort.col !== null) {
+      applyDomTableSort(diaryTbl, state.diarySort.col, state.diarySort.dir, true);
+    } else {
+      diaryTbl.classList.remove('diary-sorted');
+      diaryTbl.querySelectorAll('thead th').forEach(th => th.removeAttribute('data-sort-dir'));
+    }
+  }
 
   const mNotes = state.db.serviceLog.filter(s => {
     const p = parseDateParts(s.date);
@@ -3625,7 +3742,19 @@ function renderSearch() {
     if (qFlag === 'noTrack' && !!a.track) return false;
     if (qFlag === 'hasGarmin' && !a.garminId) return false;
     return true;
-  }).sort((a, b) => b.date.localeCompare(a.date));
+  });
+
+  const ss = state.searchSort || { col: 'date', dir: 'desc' };
+  const sMul = ss.dir === 'asc' ? 1 : -1;
+  res.sort((a, b) => {
+    if (ss.col === 'category') return sMul * (CAT_META[a.category]?.label || '').localeCompare(CAT_META[b.category]?.label || '', 'sk');
+    if (ss.col === 'title') return sMul * (a.title || '').localeCompare(b.title || '', 'sk', { numeric: true });
+    if (ss.col === 'bike') return sMul * getBikeName(a.bike).localeCompare(getBikeName(b.bike), 'sk');
+    if (ss.col === 'km') return sMul * ((Number(a.km) || 0) - (Number(b.km) || 0));
+    if (ss.col === 'sec') return sMul * ((Number(a.sec) || 0) - (Number(b.sec) || 0));
+    if (ss.col === 'elev') return sMul * ((Number(a.elev) || 0) - (Number(b.elev) || 0));
+    return sMul * (a.date || '').localeCompare(b.date || '');
+  });
 
   const sKm = res.reduce((s, a) => s + (Number(a.km) || 0), 0);
   const sSec = res.reduce((s, a) => s + (Number(a.sec) || 0), 0);
@@ -3640,7 +3769,17 @@ function renderSearch() {
   `;
 
   const shown = res.slice(0, 150);
-  let tbl = `<table><thead><tr><th>Dátum</th><th>Šport</th><th>Trasa</th><th>Bicykel</th><th class="num">km</th><th class="num">Čas</th><th class="num">m</th><th>Akcia</th></tr></thead><tbody>`;
+  const sDir = col => ss.col === col ? ` data-sort-dir="${ss.dir}"` : '';
+  let tbl = `<table data-native-sort="search"><thead><tr>
+    <th class="sortable-th" data-sort-key="date"${sDir('date')}>Dátum</th>
+    <th class="sortable-th" data-sort-key="category"${sDir('category')}>Šport</th>
+    <th class="sortable-th" data-sort-key="title"${sDir('title')}>Trasa</th>
+    <th class="sortable-th" data-sort-key="bike"${sDir('bike')}>Bicykel</th>
+    <th class="num sortable-th" data-sort-key="km"${sDir('km')}>km</th>
+    <th class="num sortable-th" data-sort-key="sec"${sDir('sec')}>Čas</th>
+    <th class="num sortable-th" data-sort-key="elev"${sDir('elev')}>m</th>
+    <th>Akcia</th>
+  </tr></thead><tbody>`;
   for (const a of shown) {
     const cat = CAT_META[a.category] || CAT_META.other;
     tbl += `<tr>
@@ -6468,6 +6607,7 @@ const hmState = {
   months: new Set([1,2,3,4,5,6,7,8,9,10,11,12]),
   cats: new Set(['bike', 'hike', 'walk', 'run', 'ski', 'tennis', 'other']),
   modalLimit: 150,
+  modalSort: { col: 'date', dir: 'desc' },
   initializedFilters: false,
   filteredActs: [],
   highlightId: null,
@@ -7149,7 +7289,8 @@ function renderHeatmapRoutesModal(resetLimit = false) {
   if (resetLimit) hmState.modalLimit = 150;
   const listBase = hmState.filteredActs || [];
   const q = (document.getElementById('hmModalSearch')?.value || '').trim().toLowerCase();
-  const sortMode = document.getElementById('hmModalSort')?.value || 'dateDesc';
+  const ms = hmState.modalSort || { col: 'date', dir: 'desc' };
+  const mMul = ms.dir === 'asc' ? 1 : -1;
 
   let rows = listBase.filter(a => {
     if (!q) return true;
@@ -7159,11 +7300,22 @@ function renderHeatmapRoutesModal(resetLimit = false) {
   });
 
   rows = [...rows].sort((a, b) => {
-    if (sortMode === 'dateAsc') return a.date.localeCompare(b.date);
-    if (sortMode === 'kmDesc') return (Number(b.km) || 0) - (Number(a.km) || 0);
-    if (sortMode === 'elevDesc') return (Number(b.elev) || 0) - (Number(a.elev) || 0);
-    if (sortMode === 'secDesc') return (Number(b.sec) || 0) - (Number(a.sec) || 0);
-    return b.date.localeCompare(a.date);
+    if (ms.col === 'category') return mMul * (CAT_META[a.category]?.label || '').localeCompare(CAT_META[b.category]?.label || '', 'sk');
+    if (ms.col === 'title') return mMul * (a.title || '').localeCompare(b.title || '', 'sk', { numeric: true });
+    if (ms.col === 'km') return mMul * ((Number(a.km) || 0) - (Number(b.km) || 0));
+    if (ms.col === 'sec') return mMul * ((Number(a.sec) || 0) - (Number(b.sec) || 0));
+    if (ms.col === 'elev') return mMul * ((Number(a.elev) || 0) - (Number(b.elev) || 0));
+    if (ms.col === 'speed') {
+      const sa = (a.sec > 0 && a.km > 0) ? (a.km / (a.sec / 3600)) : -1;
+      const sb = (b.sec > 0 && b.km > 0) ? (b.km / (b.sec / 3600)) : -1;
+      return mMul * (sa - sb);
+    }
+    if (ms.col === 'hrtemp') {
+      const ha = Number(a.metrics?.avgHr) || (a.temp !== null && a.temp !== undefined ? Number(a.temp) : -999);
+      const hb = Number(b.metrics?.avgHr) || (b.temp !== null && b.temp !== undefined ? Number(b.temp) : -999);
+      return mMul * (ha - hb);
+    }
+    return mMul * (a.date || '').localeCompare(b.date || '');
   });
 
   const totKm = rows.reduce((s, a) => s + (Number(a.km) || 0), 0);
@@ -7191,10 +7343,17 @@ function renderHeatmapRoutesModal(resetLimit = false) {
     return `<option value="${c}" ${curCat === c ? 'selected' : ''}>${cm.icon} ${cm.label}</option>`;
   }).join('');
 
-  let tbl = `<table><thead><tr>
-    <th>Dátum</th><th>Šport (rýchla zmena)</th><th>Trasa &amp; detaily</th>
-    <th class="num">km</th><th class="num">Čas</th><th class="num">m</th>
-    <th class="num">Rýchl. / Tempo</th><th class="num">Tep / °C</th><th>Akcie</th>
+  const mDir = col => ms.col === col ? ` data-sort-dir="${ms.dir}"` : '';
+  let tbl = `<table data-native-sort="hmModal"><thead><tr>
+    <th class="sortable-th" data-sort-key="date"${mDir('date')}>Dátum</th>
+    <th class="sortable-th" data-sort-key="category"${mDir('category')}>Šport (rýchla zmena)</th>
+    <th class="sortable-th" data-sort-key="title"${mDir('title')}>Trasa &amp; detaily</th>
+    <th class="num sortable-th" data-sort-key="km"${mDir('km')}>km</th>
+    <th class="num sortable-th" data-sort-key="sec"${mDir('sec')}>Čas</th>
+    <th class="num sortable-th" data-sort-key="elev"${mDir('elev')}>m</th>
+    <th class="num sortable-th" data-sort-key="speed"${mDir('speed')}>Rýchl. / Tempo</th>
+    <th class="num sortable-th" data-sort-key="hrtemp"${mDir('hrtemp')}>Tep / °C</th>
+    <th>Akcie</th>
   </tr></thead><tbody>`;
 
   for (const a of shown) {
@@ -7273,6 +7432,419 @@ function hmModalFocusOnMap(actId) {
   }
   if (hmState.canvasLayer) hmState.canvasLayer._redraw();
 }
+
+
+/* ============================================================================
+   23. UNIVERSAL COLUMN SORTING ENGINE (ALL TABLES) + PWA INSTALLER (v0.9)
+   ============================================================================ */
+const SK_MONTH_ORDER = {
+  'január': 1, 'február': 2, 'marec': 3, 'apríl': 4, 'máj': 5, 'jún': 6,
+  'júl': 7, 'august': 8, 'september': 9, 'október': 10, 'november': 11, 'december': 12,
+  'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'jún.': 6, 'júl.': 7, 'aug': 8, 'sep': 9, 'okt': 10, 'nov': 11, 'dec': 12
+};
+
+function isHeaderSortable(th) {
+  if (!th) return false;
+  if (th.dataset.nosort === '1') return false;
+  const txt = (th.textContent || '').replace(/[⇅▲▼]/g, '').trim().toLowerCase();
+  if (!txt) return false; // checkbox column
+  if (txt === 'akcia' || txt === 'akcie') return false;
+  return true;
+}
+
+function markSortableHeaders(root = document) {
+  if (!root || !root.querySelectorAll) return;
+  const ths = root.querySelectorAll('table thead th');
+  for (const th of ths) {
+    if (isHeaderSortable(th)) {
+      if (!th.classList.contains('sortable-th')) {
+        th.classList.add('sortable-th');
+        if (!th.title) th.title = 'Kliknite pre zoradenie vzostupne / zostupne';
+      }
+    }
+  }
+}
+
+function parseTableCellSortValue(td) {
+  if (!td) return { empty: true, type: 'empty', val: null };
+
+  // 1. Explicit data-sort-val attribute (highest precision)
+  if (td.hasAttribute('data-sort-val')) {
+    const raw = td.getAttribute('data-sort-val');
+    if (raw === null || raw === '') return { empty: true, type: 'empty', val: null };
+    const n = Number(raw);
+    if (!isNaN(n) && raw.trim() !== '') return { empty: false, type: 'num', val: n };
+    return { empty: false, type: 'str', val: raw.toLowerCase() };
+  }
+
+  // 2. If cell contains a <select>, use selected option label
+  const sel = td.querySelector('select');
+  let txt = '';
+  if (sel) {
+    txt = sel.options[sel.selectedIndex]?.textContent || sel.value || '';
+  } else {
+    txt = (td.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  if (!txt || txt === '—' || txt === '-' || txt === '–') {
+    return { empty: true, type: 'empty', val: null };
+  }
+
+  // 3. ISO date YYYY-MM-DD (optionally with HH:MM)
+  const isoM = txt.match(/^(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}:\d{2}))?/);
+  if (isoM) {
+    return { empty: false, type: 'str', val: isoM[1] + (isoM[2] ? ' ' + isoM[2].padStart(5, '0') : '') };
+  }
+
+  // 4. Slovak Decade label: "JAN 10", "JAN 20", "JAN kon."
+  const decM = txt.match(/^([A-ZÁÉÍÓÚÝŽČŠĎŤĽŇ]{3})\s+(10|20|kon\.)$/i);
+  if (decM) {
+    const mOrd = SK_MONTH_ORDER[decM[1].toLowerCase()] || 0;
+    const dOrd = decM[2] === '10' ? 10 : (decM[2] === '20' ? 20 : 31);
+    if (mOrd) return { empty: false, type: 'num', val: mOrd * 100 + dOrd };
+  }
+
+  // 5. Slovak Month name ("Január".."December")
+  const low = txt.toLowerCase();
+  if (SK_MONTH_ORDER[low]) {
+    return { empty: false, type: 'num', val: SK_MONTH_ORDER[low] };
+  }
+
+  // 6. Week label: "1. týždeň".."53. týždeň"
+  const wkM = txt.match(/^(\d{1,2})\.\s*týždeň/i);
+  if (wkM) return { empty: false, type: 'num', val: Number(wkM[1]) };
+
+  // 7. Day-of-month label: "15. Št"
+  const dayM = txt.match(/^(\d{1,2})\.\s+(?:Po|Ut|St|Št|Pi|So|Ne)$/i);
+  if (dayM) return { empty: false, type: 'num', val: Number(dayM[1]) };
+
+  // 8. Pace: "5:12 /km" -> seconds per km
+  const paceM = txt.match(/^(\d{1,2}):(\d{2})\s*\/km/i);
+  if (paceM) return { empty: false, type: 'num', val: Number(paceM[1]) * 60 + Number(paceM[2]) };
+
+  // 9. Duration HH:MM:SS or MM:SS (standalone or inside parentheses like "12,5 h (12:30:00)")
+  const durExact = txt.match(/^(\d+):(\d{2}):(\d{2})$/);
+  if (durExact) {
+    return { empty: false, type: 'num', val: Number(durExact[1]) * 3600 + Number(durExact[2]) * 60 + Number(durExact[3]) };
+  }
+  const timeShort = txt.match(/^(\d{1,2}):(\d{2})$/);
+  if (timeShort) {
+    return { empty: false, type: 'num', val: Number(timeShort[1]) * 60 + Number(timeShort[2]) };
+  }
+
+  // 10. Weather + temperature ("☀️ 18°C" or "🌧️ -2,5°C")
+  const tempM = txt.match(/([+-]?\d+(?:[.,]\d+)?)\s*°C/i);
+  if (tempM) {
+    return { empty: false, type: 'num', val: parseFloat(tempM[1].replace(',', '.')) };
+  }
+
+  // 11. Heart rate / telemetry ("❤️ 145", "145 / 178 bpm")
+  const hrM = txt.match(/^(?:❤️\s*)?(\d{2,3})(?:\s*\/\s*\d{2,3})?\s*bpm/i);
+  if (hrM) return { empty: false, type: 'num', val: Number(hrM[1]) };
+
+  // 12. Leading numeric value with optional Slovak spaces, +/- sign, decimal comma and unit (km, m, h, W, %, kcal, min)
+  const numM = txt.match(/^([+-]?\d[\d\s]*(?:[.,]\d+)?)\s*(?:km\/h|km|m|h|w|%|kcal|min|bpm|jázd)?(?:\s*[\(\/].*)?$/i);
+  if (numM) {
+    const clean = numM[1].replace(/\s+/g, '').replace(',', '.');
+    const v = parseFloat(clean);
+    if (!isNaN(v)) return { empty: false, type: 'num', val: v };
+  }
+
+  // 13. Fallback: clean Slovak string comparison (strip leading emoji/symbols for natural A-Z)
+  const cleanStr = txt.replace(/^[^\p{L}\p{N}]+/u, '').trim() || txt;
+  return { empty: false, type: 'str', val: cleanStr.toLowerCase() };
+}
+
+function compareParsedSortVals(a, b, dir) {
+  // Always keep empty values at the bottom regardless of asc/desc
+  if (a.empty && b.empty) return 0;
+  if (a.empty) return 1;
+  if (b.empty) return -1;
+  const mul = dir === 'asc' ? 1 : -1;
+  if (a.type === 'num' && b.type === 'num') {
+    return mul * (a.val - b.val);
+  }
+  return mul * String(a.val).localeCompare(String(b.val), 'sk', { numeric: true, sensitivity: 'base' });
+}
+
+function applyDomTableSort(table, colIdx, dir, isDiary = false) {
+  const tbody = table.querySelector('tbody');
+  if (!tbody) return;
+  const ths = Array.from(table.querySelectorAll('thead tr:last-child th'));
+  ths.forEach((th, idx) => {
+    if (idx === colIdx) th.setAttribute('data-sort-dir', dir);
+    else th.removeAttribute('data-sort-dir');
+  });
+
+  const allRows = Array.from(tbody.children).filter(el => el.tagName === 'TR');
+  const pinnedBottom = [];
+  const emptyDayRows = [];
+  const dataRows = [];
+
+  for (const tr of allRows) {
+    const hasWideColspan = Array.from(tr.cells).some(td => (td.colSpan || 1) >= 4);
+    if (tr.classList.contains('summary-row') || hasWideColspan) {
+      pinnedBottom.push(tr);
+    } else if (isDiary && colIdx !== 0 && tr.classList.contains('empty-day')) {
+      emptyDayRows.push(tr);
+    } else {
+      dataRows.push(tr);
+    }
+  }
+
+  // Preserve original index for stable sorting
+  const decorated = dataRows.map((tr, origIdx) => ({
+    tr,
+    origIdx,
+    parsed: parseTableCellSortValue(tr.cells[colIdx])
+  }));
+
+  decorated.sort((x, y) => {
+    const cmp = compareParsedSortVals(x.parsed, y.parsed, dir);
+    return cmp !== 0 ? cmp : (x.origIdx - y.origIdx);
+  });
+
+  if (isDiary) {
+    const isDefaultCalendar = (colIdx === 0 && dir === 'asc');
+    table.classList.toggle('diary-sorted', !isDefaultCalendar);
+  }
+
+  const frag = document.createDocumentFragment();
+  for (const item of decorated) frag.appendChild(item.tr);
+  for (const tr of emptyDayRows) frag.appendChild(tr);
+  for (const tr of pinnedBottom) frag.appendChild(tr);
+  tbody.appendChild(frag);
+}
+
+function onHmModalSortSelectChange(val) {
+  const [col, dir] = String(val || 'date:desc').split(':');
+  hmState.modalSort = { col: col || 'date', dir: dir || 'desc' };
+  renderHeatmapRoutesModal(true);
+}
+
+// Delegated click handler for ALL sortable table headers across the entire app
+document.addEventListener('click', e => {
+  const th = e.target.closest('table thead th');
+  if (!th || !isHeaderSortable(th)) return;
+  const table = th.closest('table');
+  if (!table) return;
+
+  const nativeMode = table.getAttribute('data-native-sort');
+
+  // 1. Native full-dataset sort: Search Results
+  if (nativeMode === 'search') {
+    const key = th.getAttribute('data-sort-key');
+    if (!key) return;
+    const cur = state.searchSort || { col: 'date', dir: 'desc' };
+    const nextDir = (cur.col === key)
+      ? (cur.dir === 'asc' ? 'desc' : 'asc')
+      : (['km', 'sec', 'elev', 'date'].includes(key) ? 'desc' : 'asc');
+    state.searchSort = { col: key, dir: nextDir };
+    renderSearch();
+    return;
+  }
+
+  // 2. Native full-dataset sort: Heatmap Routes Modal
+  if (nativeMode === 'hmModal') {
+    const key = th.getAttribute('data-sort-key');
+    if (!key) return;
+    const cur = hmState.modalSort || { col: 'date', dir: 'desc' };
+    const nextDir = (cur.col === key)
+      ? (cur.dir === 'asc' ? 'desc' : 'asc')
+      : (['km', 'sec', 'elev', 'speed', 'hrtemp', 'date'].includes(key) ? 'desc' : 'asc');
+    hmState.modalSort = { col: key, dir: nextDir };
+    const sel = document.getElementById('hmModalSort');
+    if (sel) {
+      const optVal = `${key}:${nextDir}`;
+      if (Array.from(sel.options).some(o => o.value === optVal)) sel.value = optVal;
+    }
+    renderHeatmapRoutesModal(false);
+    return;
+  }
+
+  // 3. Universal DOM table sort (including Monthly Diary, Year Balance, Weeks, Decades, Garage, Multi-Sport, Garmin Import)
+  const ths = Array.from(th.parentElement.children);
+  const colIdx = ths.indexOf(th);
+  if (colIdx < 0) return;
+
+  const isDiary = nativeMode === 'diary';
+  const curDir = th.getAttribute('data-sort-dir');
+  let nextDir;
+  if (curDir === 'asc') nextDir = 'desc';
+  else if (curDir === 'desc') nextDir = 'asc';
+  else {
+    // Smart first-click direction: numeric columns default to descending (biggest first), text/day default to ascending
+    nextDir = th.classList.contains('num') ? 'desc' : 'asc';
+    if (isDiary && colIdx === 0) nextDir = 'desc'; // Diary already starts ascending 1..31, so first click on Deň flips to 31..1
+  }
+
+  if (isDiary) {
+    state.diarySort = (colIdx === 0 && nextDir === 'asc') ? null : { col: colIdx, dir: nextDir };
+  }
+  applyDomTableSort(table, colIdx, nextDir, isDiary);
+});
+
+// Auto-mark newly rendered table headers as sortable via MutationObserver
+(function setupSortableHeaderObserver() {
+  markSortableHeaders(document);
+  let pending = false;
+  const obs = new MutationObserver(() => {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => {
+      pending = false;
+      markSortableHeaders(document);
+    });
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
+})();
+
+/* --- PWA Installation Engine (PC + Mobile) --- */
+const pwaState = {
+  deferredPrompt: null,
+  installed: false
+};
+
+function isPwaStandalone() {
+  return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function updatePwaInstallBtn() {
+  const btn = document.getElementById('pwaInstallBtn');
+  if (!btn) return;
+  if (isPwaStandalone() || pwaState.installed) {
+    btn.style.display = 'none';
+    return;
+  }
+  btn.style.display = 'inline-flex';
+  btn.classList.toggle('ready', !!pwaState.deferredPrompt);
+  btn.title = pwaState.deferredPrompt
+    ? 'Kliknite pre okamžitú inštaláciu BikeMAP na plochu'
+    : 'Inštalovať BikeMAP ako aplikáciu na plochu PC / mobilu';
+}
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  pwaState.deferredPrompt = e;
+  updatePwaInstallBtn();
+});
+
+window.addEventListener('appinstalled', () => {
+  pwaState.deferredPrompt = null;
+  pwaState.installed = true;
+  updatePwaInstallBtn();
+  closeModal('pwaInstallModal');
+  showToast('BikeMAP bol úspešne nainštalovaný na plochu!');
+});
+
+// Silently register optional sw.js if hosted on GitHub Pages / HTTPS
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+async function triggerPwaInstall() {
+  if (pwaState.deferredPrompt) {
+    try {
+      pwaState.deferredPrompt.prompt();
+      const choice = await pwaState.deferredPrompt.userChoice;
+      if (choice?.outcome === 'accepted') {
+        pwaState.deferredPrompt = null;
+        updatePwaInstallBtn();
+      }
+      return;
+    } catch (e) {}
+  }
+  openPwaInstallModal();
+}
+
+function openPwaInstallModal() {
+  const ua = navigator.userAgent || '';
+  const isIos = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+  const isAndroid = /Android/i.test(ua);
+  const isLocalFile = location.protocol === 'file:';
+
+  let statusHtml = '';
+  if (isLocalFile) {
+    statusHtml = `<div class="cleanup-banner" style="margin-bottom:12px;">
+      <strong>ℹ️ Otvorené lokálne z disku (<code>file://</code>):</strong><br/>
+      Prehliadače umožňujú priamu 1-klikovú inštaláciu aplikácie na plochu až po otvorení cez <strong>GitHub Pages (HTTPS)</strong> (vedľa <code>index.html</code> a <code>favicon.png</code>).
+    </div>`;
+  } else if (isIos) {
+    statusHtml = `<div class="pwa-step-box">
+      <strong>🍎 iPhone / iPad (Safari):</strong>
+      <ol style="margin:6px 0 0 18px; padding:0;">
+        <li>Ťuknite na tlačidlo <strong>Zdieľať ⬆️</strong> v spodnej lište Safari.</li>
+        <li>Zvoľte <strong>Pridať na plochu (Add to Home Screen)</strong> a potvrďte <strong>Pridať</strong>.</li>
+      </ol>
+    </div>`;
+  } else if (isAndroid) {
+    statusHtml = `<div class="pwa-step-box">
+      <strong>🤖 Android (Chrome / Brave / Samsung Internet):</strong>
+      <ol style="margin:6px 0 0 18px; padding:0;">
+        <li>Otvorte menu prehliadača <strong>⋮</strong> vpravo hore.</li>
+        <li>Vyberte <strong>Inštalovať aplikáciu</strong> alebo <strong>Pridať na plochu</strong>.</li>
+      </ol>
+    </div>`;
+  } else {
+    statusHtml = `<div class="pwa-step-box">
+      <strong>💻 PC (Chrome / Brave / Edge):</strong>
+      <ol style="margin:6px 0 0 18px; padding:0;">
+        <li>V adresnom riadku vpravo kliknite na ikonu <strong>inštalácie (monitor so šípkou)</strong>, prípadne otvorte menu <strong>⋮ → Uložiť a zdieľať → Inštalovať BikeMAP</strong>.</li>
+        <li>Aplikácia sa otvorí v samostatnom okne bez panela prehliadača s ikonou <code>favicon.png</code> na ploche.</li>
+      </ol>
+    </div>`;
+  }
+
+  const githubHelp = `<div class="pwa-step-box" style="margin-bottom:0;">
+    <strong>🚀 Tip pre 100 % natívnu PWA inštaláciu na GitHub Pages:</strong>
+    <div class="card-sub" style="margin:4px 0 8px;">
+      BikeMAP si generuje manifest automaticky, no ak chcete mať aj plný offline režim a spoľahlivé vyvolanie dialógu vo všetkých prehliadačoch, nahrajte vedľa <code>index.html</code> a <code>favicon.png</code> aj tieto dva drobné súbory:
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="sm" onclick="downloadPwaSupportFile('manifest')">📄 Stiahnuť manifest.json</button>
+      <button class="sm" onclick="downloadPwaSupportFile('sw')">⚙️ Stiahnuť sw.js</button>
+    </div>
+  </div>`;
+
+  document.getElementById('pwaInstallModalBody').innerHTML = statusHtml + githubHelp;
+  document.getElementById('pwaInstallModal').classList.add('open');
+}
+
+function downloadPwaSupportFile(kind) {
+  let content = '', filename = '', mime = 'text/plain;charset=utf-8';
+  if (kind === 'manifest') {
+    filename = 'manifest.json';
+    mime = 'application/manifest+json;charset=utf-8';
+    content = JSON.stringify({
+      name: 'BikeMAP — Cyklistická a outdoorová kronika',
+      short_name: 'BikeMAP',
+      start_url: './index.html',
+      scope: './',
+      display: 'standalone',
+      background_color: '#0f1419',
+      theme_color: '#0f1419',
+      icons: [
+        { src: './favicon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: './favicon.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+      ]
+    }, null, 2);
+  } else {
+    filename = 'sw.js';
+    mime = 'application/javascript;charset=utf-8';
+    content = `// BikeMAP Service Worker (Network-first with offline cache fallback)\nconst CACHE = 'bikemap-shell-v1';\nself.addEventListener('install', e => { self.skipWaiting(); });\nself.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });\nself.addEventListener('fetch', e => {\n  if (e.request.method !== 'GET') return;\n  e.respondWith(\n    fetch(e.request).then(resp => {\n      if (resp && resp.ok && e.request.url.startsWith(self.location.origin)) {\n        const copy = resp.clone();\n        caches.open(CACHE).then(c => c.put(e.request, copy));\n      }\n      return resp;\n    }).catch(() => caches.match(e.request))\n  );\n});\n`;
+  }
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast(`Súbor ${filename} stiahnutý`);
+}
+
+updatePwaInstallBtn();
 
 applyTheme(localStorage.getItem(LS_THEME_KEY) || 'dark');
 initDataLoad();
