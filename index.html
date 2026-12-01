@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BikeMAP v1.0 — Digitálna cyklistická a outdoorová kronika</title>
+  <title>BikeMAP v1.1 — Digitálna cyklistická a outdoorová kronika</title>
   <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png" />
   <link rel="shortcut icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" sizes="512x512" href="./favicon.png" />
@@ -778,11 +778,52 @@
     }
     .moment-card.clickable { cursor: pointer; transition: border-color 0.14s, background 0.14s; }
     .moment-card.clickable:hover { border-color: var(--accent); background: var(--bg-hover); }
+
+    /* v1.1 Peaks/POI Markers, Map Pick Mode & Body Weight Studio */
+    .hm-pick-banner {
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+      z-index: 600; display: none; align-items: center; gap: 10px;
+      background: rgba(2, 132, 199, 0.95); color: #fff;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); border: 1px solid rgba(255,255,255,0.35);
+      white-space: nowrap;
+    }
+    .hm-pick-banner.open { display: inline-flex; }
+    .hm-map-shell.pick-cursor #hmLeafletMap { cursor: crosshair !important; }
+
+    .poi-pin {
+      display: inline-flex; align-items: center; gap: 3px;
+      background: rgba(15, 20, 25, 0.90); color: #f8fafc;
+      border: 1.5px solid #38bdf8; border-radius: 999px;
+      padding: 2px 7px; font-size: 11px; font-weight: 800; font-family: var(--mono);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.55); white-space: nowrap;
+      transform: translate(-50%, -50%);
+      transition: transform 0.12s, background 0.12s;
+    }
+    .poi-pin:hover { transform: translate(-50%, -50%) scale(1.14); z-index: 999 !important; background: #0284c7; }
+    .poi-pin.zero { opacity: 0.55; border-color: #64748b; }
+    .poi-pin.type-peak { border-color: #22c55e; }
+    .poi-pin.type-hut { border-color: #f97316; }
+    .poi-pin.type-saddle { border-color: #38bdf8; }
+    .poi-pin.type-lookout { border-color: #facc15; }
+    .poi-pin.type-poi { border-color: #d946ef; }
+
+    .poi-type-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 2px 6px; border-radius: 6px; font-size: 10.5px; font-weight: 700;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text-muted);
+    }
+    .weight-quick-form {
+      display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
+      padding: 12px 14px; margin-bottom: 14px;
+    }
+    .weight-quick-form .field { min-width: 120px; }
   </style>
 </head>
 <body>
 
-<div id="globalDropOverlay">Pustite bike.data.json, Garmin JSON / ZIP alebo .fit / .gpx sem</div>
+<div id="globalDropOverlay">Pustite bike.data.json, BIKEMAP rekordy.xlsx, Garmin JSON / ZIP alebo .fit / .gpx sem</div>
 <div id="toast"></div>
 
 <header class="topbar">
@@ -791,7 +832,7 @@
       <img src="./favicon.png" alt="BikeMAP" class="brand-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
       <span style="display:none; font-size:20px;">🚴</span>
       <span>BikeMAP</span>
-      <span class="brand-badge">v1.0</span>
+      <span class="brand-badge">v1.1</span>
       <button id="pwaInstallBtn" class="install-btn" onclick="triggerPwaInstall()" title="Inštalovať BikeMAP ako aplikáciu na plochu PC / mobilu">📲 Inštalovať</button>
     </div>
     <div class="mobile-quick-btns">
@@ -823,7 +864,7 @@
     <button class="nav-tab" data-view="yearprofile" onclick="switchView('yearprofile')">6. Ročný profil (11–27+)</button>
     <button class="nav-tab" data-view="extras" onclick="switchView('extras')">7. Ostatné športy, Garáž &amp; Hľadanie</button>
     <button class="nav-tab" data-view="heatmap" onclick="switchView('heatmap')">8. Mapa trás &amp; Heatmapa</button>
-    <button class="nav-tab" data-view="records" onclick="switchView('records')">9. Rekordy, Eddington &amp; Bilancia</button>
+    <button class="nav-tab" data-view="records" onclick="switchView('records')">9. Rekordy, Vrcholy &amp; Váha</button>
   </div>
 </nav>
 
@@ -1365,6 +1406,11 @@
           <input type="range" id="hmDimmer" min="0" max="75" step="5" value="30" oninput="applyHeatmapDimmer()" />
           <span id="hmDimmerVal" style="font-family:var(--mono); min-width:28px;">30%</span>
         </label>
+        <label class="flag-check" style="margin:0 0 0 auto;" title="Zobraziť tvoje vrcholy a body záujmu priamo nad heatmapou">
+          <input type="checkbox" id="hmShowPoisToggle" onchange="toggleHeatmapPoisLayer(this.checked)" />
+          <span>⛰️ Vrcholy (POI)</span>
+        </label>
+        <button class="sm" onclick="openOsmDiscoverModal('map')" title="Automaticky objaviť ďalšie vrcholy, sedlá, chaty a rozhľadne v tomto výreze mapy cez OpenStreetMap">🔍 Objaviť vrcholy (OSM)</button>
       </div>
     </div>
 
@@ -1372,6 +1418,10 @@
 
     <div class="hm-map-shell" id="hmMapShell">
       <div id="hmLeafletMap"></div>
+      <div id="hmPickPoiBanner" class="hm-pick-banner">
+        <span>📍 Kliknite na mapu pre výber polohy vrcholu / POI</span>
+        <button class="sm" style="background:#fff; color:#0f172a; border:none;" onclick="cancelMapPoiPick()">Zrušiť</button>
+      </div>
       <div class="hm-map-overlay-top">
         <button class="hm-float-btn" onclick="fitHeatmapToFiltered()" title="Prispôsobiť priblíženie na všetky zobrazené trasy">🎯 Vycentrovať na trasy</button>
         <button class="hm-float-btn" onclick="centerHeatmapHome()" title="Rýchly návrat na Kysuce / Čadcu">🏠 Čadca / Kysuce</button>
@@ -1391,6 +1441,8 @@
   <section id="view-records" class="view">
     <div class="subtabs">
       <button class="subtab active" data-rsub="edd_exp" onclick="switchRecordsSub('edd_exp')">🏆 Eddington, Prieskumník &amp; TOP</button>
+      <button class="subtab" data-rsub="pois" onclick="switchRecordsSub('pois')">⛰️ Vrcholy &amp; POI</button>
+      <button class="subtab" data-rsub="weight" onclick="switchRecordsSub('weight')">⚖️ Telesná váha</button>
       <button class="subtab" data-rsub="recap" onclick="switchRecordsSub('recap')">🎬 Ročná bilancia sezóny</button>
     </div>
 
@@ -1525,7 +1577,121 @@
       </div>
     </div>
 
-    <!-- SUBTAB 2: ANNUAL SEASON RECAP -->
+
+    <!-- SUBTAB 2: PEAKS & POI COUNTER + OSM DISCOVERY (v1.1) -->
+    <div id="records-pois" style="display:none;">
+      <div class="card" style="padding:12px 16px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+          <div>
+            <h3 class="card-title">⛰️ Vrcholy, sedlá, chaty a body záujmu (POI)</h3>
+            <div class="card-sub">Automatické počítanie výstupov zo všetkých GPS trás (Spolu · Cyklo MTB vs. Cestný · Turistika/Pešo) + objavovanie nových vrcholov cez OpenStreetMap</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button class="sm primary" onclick="openPoiEditModal()">+ Pridať POI</button>
+            <button class="sm" onclick="startMapPoiPick(null)">📍 Pridať kliknutím na mapu</button>
+            <button class="sm garmin-btn" onclick="openOsmDiscoverModal('pois')">🔍 Objaviť vrcholy (OSM)</button>
+            <button class="sm" onclick="restoreDefaultPois()" title="Doplní chýbajúce predvolené vrcholy zo zoznamu bez zmazania vlastných">↺ Obnoviť predvolené</button>
+          </div>
+        </div>
+
+        <div class="filter-bar" style="margin-bottom:0; padding:8px 12px;">
+          <input id="poiSearchInput" type="text" placeholder="Hľadať vrchol..." style="min-width:170px; flex:1;" oninput="renderPoisSection()" />
+          <select id="poiYearSelect" onchange="renderPoisSection()" title="Filter roka"></select>
+          <select id="poiTypeSelect" onchange="renderPoisSection()" title="Typ bodu záujmu">
+            <option value="all">Všetky typy</option>
+            <option value="peak">⛰️ Vrcholy</option>
+            <option value="saddle">🛤️ Sedlá</option>
+            <option value="hut">🏠 Horské chaty</option>
+            <option value="lookout">🔭 Rozhľadne</option>
+            <option value="poi">📍 Ostatné POI</option>
+          </select>
+          <select id="poiDetectMode" onchange="renderPoisSection()" title="Spôsob rozpoznávania výstupov">
+            <option value="hybrid">Režim: Hybrid (GPS + text bez GPS)</option>
+            <option value="gps">Režim: Prísne len GPS stopy</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="poiKpis"></div>
+
+      <div class="card" style="padding:0; overflow:hidden;">
+        <div class="table-wrap" style="border:none;" id="poiTableWrap"></div>
+      </div>
+    </div>
+
+    <!-- SUBTAB 3: BODY WEIGHT TRACKER & EXCEL IMPORT (v1.1) -->
+    <div id="records-weight" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">⚖️ Telesná váha — vývoj, porovnanie sezón a evidencia</h3>
+            <div class="card-sub">Podporuje rýchle pridanie aktuálnej váhy aj priamy offline import listu <code>Hmotnosť</code> z <code>BIKEMAP rekordy.xlsx</code></div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            <button class="sm garmin-btn" onclick="document.getElementById('weightXlsxInput').click()">📥 Import z Excelu (.xlsx)</button>
+            <input type="file" id="weightXlsxInput" accept=".xlsx" style="display:none" />
+          </div>
+        </div>
+
+        <div class="weight-quick-form">
+          <div class="field"><label>Dátum</label><input type="date" id="wDateInput" /></div>
+          <div class="field"><label>Váha (kg)</label><input type="number" step="0.1" min="30" max="250" id="wValInput" placeholder="napr. 97.5" onkeydown="if(event.key==='Enter') saveQuickWeight()" /></div>
+          <div class="field" style="flex:1; min-width:180px;"><label>Poznámka (voliteľné)</label><input type="text" id="wNoteInput" placeholder="napr. ráno nalačno, po dovolenke..." onkeydown="if(event.key==='Enter') saveQuickWeight()" /></div>
+          <input type="hidden" id="wEditId" />
+          <div style="display:flex; gap:6px;">
+            <button class="primary" id="wSaveBtn" onclick="saveQuickWeight()">+ Uložiť váhu</button>
+            <button id="wCancelEditBtn" style="display:none;" onclick="cancelWeightEdit()">Zrušiť</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="weightKpis" style="margin-bottom:0;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">📈 Vývoj telesnej hmotnosti</h3>
+            <div class="card-sub">Nameraná váha s 4-týždňovým kĺzavým priemerom a voliteľnou koreláciou s najazdenými kilometrami</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <select id="weightRangeSelect" onchange="renderWeightCharts()">
+              <option value="1y">Posledný rok</option>
+              <option value="3y">Posledné 3 roky</option>
+              <option value="all" selected>Celá história</option>
+            </select>
+            <label class="flag-check" style="margin:0;"><input type="checkbox" id="weightShowMa" checked onchange="renderWeightCharts()" /><span>Kĺzavý priemer (4 týž.)</span></label>
+            <label class="flag-check" style="margin:0;"><input type="checkbox" id="weightShowKm" checked onchange="renderWeightCharts()" /><span>Cyklo km (2. os)</span></label>
+          </div>
+        </div>
+        <div class="chart-box tall"><canvas id="ch_weight_main"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">📅 Sezónne porovnanie váhy po rokoch (JAN – DEC)</h3>
+            <div class="card-sub">Priebeh hmotnosti v jednotlivých rokoch cez seba (52 týždňov)</div>
+          </div>
+          <select id="weightYearCompPreset" onchange="renderWeightCharts()">
+            <option value="last3" selected>Posledné 3 roky</option>
+            <option value="last5">Posledných 5 rokov</option>
+            <option value="best_recent">Najľahší rok + posledné 2</option>
+            <option value="all">Všetky roky</option>
+          </select>
+        </div>
+        <div class="chart-box"><canvas id="ch_weight_years"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">📋 Záznamy hmotnosti</h3>
+          <select id="weightTableYearFilter" onchange="renderWeightTable()"></select>
+        </div>
+        <div class="table-wrap" style="max-height:420px;" id="weightTableWrap"></div>
+      </div>
+    </div>
+
+    <!-- SUBTAB 4: ANNUAL SEASON RECAP -->
     <div id="records-recap" style="display:none;">
       <div class="card" style="padding:12px 16px;">
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
@@ -1862,6 +2028,124 @@
   </div>
 </div>
 
+
+<!-- POI DETAIL MODAL (v1.1) -->
+<div id="poiDetailModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('poiDetailModal')">
+  <div class="modal wide">
+    <div class="modal-head">
+      <div>
+        <h3 id="poiDetailTitle" style="margin:0;">⛰️ Detail vrcholu</h3>
+        <div class="card-sub" id="poiDetailSub"></div>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="sm" id="poiDetailMapBtn">🎯 Na mape</button>
+        <button class="sm" id="poiDetailEditBtn">✏️ Upraviť POI</button>
+        <button class="sm" onclick="closeModal('poiDetailModal')">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" id="poiDetailBody"></div>
+    <div class="modal-foot">
+      <div class="card-sub">Kliknutím na výjazd otvoríte jeho úpravu alebo ho zobrazíte na mape.</div>
+      <button class="primary" onclick="closeModal('poiDetailModal')">Zavrieť</button>
+    </div>
+  </div>
+</div>
+
+<!-- POI EDITOR MODAL (v1.1) -->
+<div id="poiEditModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('poiEditModal')">
+  <div class="modal" style="max-width:580px;">
+    <div class="modal-head">
+      <h3 id="poiEditTitle" style="margin:0;">Nový vrchol / bod záujmu</h3>
+      <button class="sm" onclick="closeModal('poiEditModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="poiEdId" />
+      <div class="form-grid">
+        <div class="field" style="grid-column: span 2;"><label>Názov vrcholu / bodu *</label><input type="text" id="poiEdName" placeholder="napr. Smrk, Portáš, Chata Skalka..." /></div>
+        <div class="field"><label>Nadm. výška (m)</label><input type="number" id="poiEdElev" placeholder="napr. 1276" /></div>
+        <div class="field"><label>Typ POI</label>
+          <select id="poiEdType">
+            <option value="peak">⛰️ Vrchol</option>
+            <option value="saddle">🛤️ Sedlo</option>
+            <option value="hut">🏠 Horská chata</option>
+            <option value="lookout">🔭 Rozhľadňa</option>
+            <option value="poi">📍 Bod záujmu</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>Zem. šírka (Lat) *</label><input type="number" step="0.00001" id="poiEdLat" placeholder="49.50576" /></div>
+        <div class="field"><label>Zem. dĺžka (Lon) *</label><input type="number" step="0.00001" id="poiEdLon" placeholder="18.69581" /></div>
+        <div class="field"><label>Polomer detekcie (m)</label><input type="number" step="20" min="50" max="2000" id="poiEdRadius" value="300" /></div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <button type="button" class="sm" onclick="pickPoiCoordsFromModal()">📍 Vybrať polohu kliknutím do mapy</button>
+      </div>
+      <div class="field">
+        <label>Kľúčové slová pre staré jazdy bez GPS (oddelené čiarkou)</label>
+        <input type="text" id="poiEdKeywords" placeholder="napr. smrk, velky smrk" />
+        <span class="card-sub">Použije sa v hybridnom režime len pri starších záznamoch bez uloženej GPS stopy.</span>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <div><button class="danger" id="btnDeletePoi" style="display:none;" onclick="deleteCurrentPoi()">🗑️ Zmazať</button></div>
+      <div style="display:flex; gap:8px;">
+        <button onclick="closeModal('poiEditModal')">Zrušiť</button>
+        <button class="primary" onclick="savePoiFromModal()">💾 Uložiť POI</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- OSM AUTOMATIC PEAK DISCOVERY MODAL (v1.1) -->
+<div id="osmDiscoverModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('osmDiscoverModal')">
+  <div class="modal wide">
+    <div class="modal-head">
+      <div>
+        <h3 style="margin:0;">🔍 Objaviť ďalšie vrcholy a chaty z tvojich trás (OpenStreetMap)</h3>
+        <div class="card-sub">Vyhľadá označené vrcholy, sedlá, chaty a rozhľadne v OpenStreetMap a krížovo ich porovná s tvojimi GPS trasami</div>
+      </div>
+      <button class="sm" onclick="closeModal('osmDiscoverModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="filter-bar" style="margin-bottom:10px;">
+        <div class="field" style="min-width:210px;">
+          <label>Oblasť vyhľadávania</label>
+          <select id="osmAreaSelect">
+            <option value="map">🗺️ Aktuálny výrez na 8. mape</option>
+            <option value="kysuce_beskydy" selected>⛰️ Kysuce &amp; Moravskosliezske Beskydy</option>
+            <option value="javorniky_valassko">🌲 Javorníky &amp; Valašsko</option>
+            <option value="mala_fatra_orava">🏔️ Malá Fatra, Turiec &amp; Orava</option>
+            <option value="tatry">❄️ Vysoké &amp; Nízke Tatry</option>
+            <option value="jeseniky">🌲 Jeseníky</option>
+          </select>
+        </div>
+        <div class="field" style="width:110px;">
+          <label>Polomer (m)</label>
+          <input type="number" id="osmRadiusInput" value="300" min="100" max="1000" step="50" />
+        </div>
+        <div class="flags-grid" style="margin:14px 0 0 0;">
+          <label class="flag-check"><input type="checkbox" id="osmIncPeaks" checked /> ⛰️ Vrcholy</label>
+          <label class="flag-check"><input type="checkbox" id="osmIncSaddles" checked /> 🛤️ Sedlá</label>
+          <label class="flag-check"><input type="checkbox" id="osmIncHuts" checked /> 🏠 Chaty</label>
+          <label class="flag-check"><input type="checkbox" id="osmIncTowers" checked /> 🔭 Rozhľadne</label>
+        </div>
+        <button class="primary" id="osmRunBtn" style="margin-left:auto; align-self:flex-end;" onclick="runOsmPeakDiscovery()">🚀 Skenovať moje trasy</button>
+      </div>
+      <div id="osmStatusBox" class="card-sub" style="margin-bottom:10px;">Vyberte oblasť a kliknite na <strong>Skenovať moje trasy</strong>. Vyžaduje pripojenie k internetu (Overpass API); pridané vrcholy potom fungujú 100 % offline.</div>
+      <div id="osmResultsToolbar" style="display:none; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;"></div>
+      <div class="triage-table-box" style="max-height:50vh;" id="osmResultsBox"></div>
+    </div>
+    <div class="modal-foot">
+      <div id="osmFooterInfo" class="card-sub">Zatiaľ neprebehlo skenovanie.</div>
+      <div style="display:flex; gap:8px;">
+        <button onclick="closeModal('osmDiscoverModal')">Zavrieť</button>
+        <button class="success" id="osmAddSelectedBtn" disabled onclick="addSelectedOsmPois()">➕ Pridať označené do mojich POI</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- MOBILE BOTTOM NAVIGATION BAR & 3x3 SHEET (v1.0) -->
 <div id="mobileNavBackdrop" class="mobile-nav-backdrop" onclick="closeMobileNavSheet()"></div>
 <div id="mobileNavSheet" class="mobile-nav-sheet">
@@ -1925,7 +2209,7 @@ const MONTH_PALETTE = [
 
 function createEmptyDb() {
   return {
-    meta: { version: '1.0', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
+    meta: { version: '1.1', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
     catalogs: {
       bikes: [
         { id: 'comp1998',  name: 'Comp 1998',              type: 'mtb',    year: 1998, color: '#94a3b8' },
@@ -1965,7 +2249,9 @@ function createEmptyDb() {
     },
     goals: {},
     activities: [],
-    serviceLog: []
+    serviceLog: [],
+    pois: createDefaultPois(),
+    bodyMetrics: []
   };
 }
 
@@ -2133,7 +2419,7 @@ function refreshDbSizeEstimate() {
 
 function persistLocal(incrementDirty = false) {
   if (incrementDirty) state.dirtyCount++;
-  state.db.meta.version = '1.0';
+  state.db.meta.version = '1.1';
   state.db.meta.updatedAt = new Date().toISOString();
   try { localStorage.setItem(LS_DIRTY_KEY, String(state.dirtyCount)); } catch (e) {}
   refreshDbSizeEstimate();
@@ -2177,6 +2463,8 @@ function normalizeDb(raw) {
   db.goals = raw?.goals || {};
   db.activities = Array.isArray(raw?.activities) ? raw.activities : [];
   db.serviceLog = Array.isArray(raw?.serviceLog) ? raw.serviceLog : [];
+  db.pois = (Array.isArray(raw?.pois) && raw.pois.length > 0) ? raw.pois : createDefaultPois();
+  db.bodyMetrics = Array.isArray(raw?.bodyMetrics) ? raw.bodyMetrics : [];
   return db;
 }
 
@@ -4784,6 +5072,10 @@ overlay.addEventListener('drop', e => {
     const r = new FileReader();
     r.onload = () => applyLoadedJson(r.result, f0.name);
     r.readAsText(f0);
+  } else if (n0.endsWith('.xlsx')) {
+    switchView('records');
+    switchRecordsSub('weight');
+    importWeightFromXlsxFile(f0);
   } else if (n0.endsWith('.gpx') || n0.endsWith('.fit')) {
     openActivityModal();
     handleGpxFile(f0);
@@ -7005,7 +7297,11 @@ const hmState = {
   clickMatches: [],
   trackCache: new Map(), // key -> { mx: Float64Array, my: Float64Array, len, minMx, maxMx, minMy, maxMy, minLat, maxLat, minLon, maxLon }
   rafId: null,
-  firstFitDone: false
+  firstFitDone: false,
+  showPois: false,
+  poiLayer: null,
+  pickPoiMode: false,
+  pickPoiReturnToEdit: false
 };
 
 function getDecodedMercatorTrack(act) {
@@ -7415,6 +7711,7 @@ function updateHeatmapDataAndDraw() {
 
   renderHeatmapLegend();
   if (hmState.canvasLayer) hmState.canvasLayer._redraw();
+  if (hmState.showPois) renderHeatmapPoisLayer();
 }
 
 function renderHeatmapView() {
@@ -7535,6 +7832,10 @@ function ptSegDistSqPx(px, py, x1, y1, x2, y2) {
 }
 
 function onHeatmapMapClick(e) {
+  if (hmState.pickPoiMode && e && e.latlng) {
+    finishMapPoiPick(e.latlng.lat, e.latlng.lng);
+    return;
+  }
   if (!hmState.map || !hmState.filteredActs.length) return;
   const zoom = hmState.map.getZoom();
   const W = 256 * Math.pow(2, zoom);
@@ -8616,13 +8917,19 @@ function switchRecordsSub(sub) {
     b.classList.toggle('active', b.dataset.rsub === sub)
   );
   document.getElementById('records-edd-exp').style.display = sub === 'edd_exp' ? 'block' : 'none';
-  document.getElementById('records-recap').style.display = sub === 'recap' ? 'block' : 'none';
+  document.getElementById('records-pois').style.display    = sub === 'pois'    ? 'block' : 'none';
+  document.getElementById('records-weight').style.display  = sub === 'weight'  ? 'block' : 'none';
+  document.getElementById('records-recap').style.display   = sub === 'recap'   ? 'block' : 'none';
   renderRecordsView();
 }
 
 function renderRecordsView() {
   if (state.recordsSub === 'recap') {
     renderAnnualRecap();
+  } else if (state.recordsSub === 'pois') {
+    renderPoisSection();
+  } else if (state.recordsSub === 'weight') {
+    renderWeightSection();
   } else {
     renderEddingtonSection();
     renderAggregatedRecords();
@@ -9163,6 +9470,28 @@ function buildAnnualRecapData(y) {
   const bestWeek = [...wkKm.entries()].sort((a, b) => b[1] - a[1])[0] || null;
   const topPartner = [...partnerCnt.entries()].sort((a, b) => b[1] - a[1])[0] || null;
 
+  // Weight balance for year y
+  const yWeights = (state.db.bodyMetrics || [])
+    .filter(w => parseDateParts(w.date).y === y && Number(w.weight) > 0)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  let weightSummary = null;
+  if (yWeights.length) {
+    const firstW = Number(yWeights[0].weight);
+    const lastW = Number(yWeights[yWeights.length - 1].weight);
+    const minWObj = yWeights.reduce((m, x) => Number(x.weight) < Number(m.weight) ? x : m, yWeights[0]);
+    const maxWObj = yWeights.reduce((m, x) => Number(x.weight) > Number(m.weight) ? x : m, yWeights[0]);
+    weightSummary = {
+      count: yWeights.length,
+      first: firstW, last: lastW, delta: lastW - firstW,
+      min: Number(minWObj.weight), minDate: minWObj.date,
+      max: Number(maxWObj.weight), maxDate: maxWObj.date
+    };
+  }
+
+  // Top 3 POIs visited in year y
+  const poiStatsY = computeAllPoiStats('hybrid', String(y));
+  const topPoisY = poiStatsY.filter(p => p.allCount > 0).sort((a, b) => b.allCount - a.allCount).slice(0, 3);
+
   return {
     y, bKm, bEl, bSec, bCnt, bCent, bAvgKm, bAvgSpd, eddY,
     prevKm, prevEl, prevSec, prevCnt, prevActiveDays,
@@ -9171,7 +9500,7 @@ function buildAnnualRecapData(y) {
     topBikeName, topBikeKm, mtbKm, roadKm,
     longestBike, biggestClimb, highestPt, fastestBike, coldest, hottest,
     bestMoIdx, bestMoKm: bestMoIdx >= 0 ? moKm[bestMoIdx] : 0, bestMoCnt: bestMoIdx >= 0 ? moCnt[bestMoIdx] : 0,
-    bestWeek, topPartner
+    bestWeek, topPartner, weightSummary, topPoisY
   };
 }
 
@@ -9257,6 +9586,8 @@ function renderAnnualRecap() {
         ${momentItem('🥶', 'Najchladnejší výjazd', d.coldest ? `${fmtNum(Number(d.coldest.temp), 1)} °C` : '—', d.coldest ? `${d.coldest.date} · ${esc(d.coldest.title)}` : 'Bez teploty', d.coldest)}
         ${momentItem('🥵', 'Najteplejší výjazd', d.hottest ? `${fmtNum(Number(d.hottest.temp), 1)} °C` : '—', d.hottest ? `${d.hottest.date} · ${esc(d.hottest.title)}` : 'Bez teploty', d.hottest)}
         ${momentItem('🚲', 'Hlavný bicykel sezóny', esc(d.topBikeName), `${fmtNum(d.topBikeKm, 1)} km · Pomer MTB ${mtbPct}% / Cesta ${roadPct}%`, null)}
+        ${momentItem('⛰️', 'TOP 3 vrcholy sezóny', d.topPoisY?.length ? d.topPoisY.map(p => `${esc(p.poi.name)} (${p.allCount}×)`).join(' · ') : '—', d.topPoisY?.length ? 'Podľa GPS + hybridnej detekcie POI' : 'Bez zaznamenaných výstupov na POI', null)}
+        ${momentItem('⚖️', 'Bilancia telesnej váhy', d.weightSummary ? `${fmtNum(d.weightSummary.first, 1)} → ${fmtNum(d.weightSummary.last, 1)} kg (${d.weightSummary.delta >= 0 ? '+' : ''}${fmtNum(d.weightSummary.delta, 1)} kg)` : '—', d.weightSummary ? `Min ${fmtNum(d.weightSummary.min, 1)} kg · Max ${fmtNum(d.weightSummary.max, 1)} kg (${d.weightSummary.count} vážení)` : 'Bez záznamov hmotnosti pre tento rok', null)}
       </div>
     </div>
   `;
@@ -9381,8 +9712,8 @@ function exportRecapPng() {
     ['Najrýchlejší (≥ 20 km)', d.fastestBike ? `${fmtNum(d.fastestBike.km / (d.fastestBike.sec / 3600), 2)} km/h — ${d.fastestBike.title} (${d.fastestBike.date})` : '—'],
     ['Najsilnejší mesiac', d.bestMoIdx >= 0 ? `${MONTHS_FULL[d.bestMoIdx]} — ${fmtNum(d.bestMoKm, 1)} km (${d.bestMoCnt} jázd)` : '—'],
     ['Najsilnejší týždeň', d.bestWeek ? `${d.bestWeek[0]}. týždeň — ${fmtNum(d.bestWeek[1], 1)} km` : '—'],
-    ['Extrémy teploty', `${d.coldest ? fmtNum(Number(d.coldest.temp), 1) + ' °C' : '—'}  až  ${d.hottest ? fmtNum(Number(d.hottest.temp), 1) + ' °C' : '—'}`],
-    ['Najčastejší parťák', d.topPartner ? `${d.topPartner[0]} (${d.topPartner[1]} spoločných výjazdov)` : '—']
+    ['TOP vrcholy sezóny', d.topPoisY?.length ? d.topPoisY.map(p => `${p.poi.name} (${p.allCount}×)`).join(', ') : '—'],
+    ['Telesná váha', d.weightSummary ? `${fmtNum(d.weightSummary.first, 1)} → ${fmtNum(d.weightSummary.last, 1)} kg (${d.weightSummary.delta >= 0 ? '+' : ''}${fmtNum(d.weightSummary.delta, 1)} kg · min ${fmtNum(d.weightSummary.min, 1)} / max ${fmtNum(d.weightSummary.max, 1)})` : (d.topPartner ? `Parťák: ${d.topPartner[0]} (${d.topPartner[1]}×)` : '—')]
   ];
   moments.forEach(([lbl, val], idx) => {
     const ry = 852 + idx * 52;
@@ -9403,13 +9734,1199 @@ function exportRecapPng() {
   // Footer
   ctx.fillStyle = '#64748b';
   ctx.font = '600 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-  ctx.fillText(`Vygenerované v BikeMAP v1.0 · ${new Date().toISOString().slice(0, 10)}`, 50, H - 36);
+  ctx.fillText(`Vygenerované v BikeMAP v1.1 · ${new Date().toISOString().slice(0, 10)}`, 50, H - 36);
 
   const a = document.createElement('a');
   a.href = cv.toDataURL('image/png');
   a.download = `BikeMAP_Bilancia_${d.y}.png`;
   a.click();
   showToast(`Karta sezóny ${d.y} uložená ako PNG`);
+}
+
+
+/* ============================================================================
+   25. PEAKS / POI ENGINE, OSM DISCOVERY & BODY WEIGHT STUDIO + XLSX (v1.1)
+   ============================================================================ */
+const POI_TYPE_META = {
+  peak:    { label: 'Vrchol',    icon: '⛰️' },
+  saddle:  { label: 'Sedlo',     icon: '🛤️' },
+  hut:     { label: 'Chata',     icon: '🏠' },
+  lookout: { label: 'Rozhľadňa', icon: '🔭' },
+  poi:     { label: 'Bod POI',   icon: '📍' }
+};
+
+function createDefaultPois() {
+  return [
+    { id: 'velky_polom',      name: 'Veľký Polom',              elev: 1067, type: 'peak',    lat: 49.50576, lon: 18.69581, radius: 320, keywords: ['veľký polom', 'velky polom', 'polom'] },
+    { id: 'husarik',          name: 'Husárik',                  elev: 820,  type: 'peak',    lat: 49.41626, lon: 18.77867, radius: 260, keywords: ['husárik', 'husarik'] },
+    { id: 'briava',           name: 'Briava',                   elev: 820,  type: 'peak',    lat: 49.41172, lon: 18.76742, radius: 240, keywords: ['briava'] },
+    { id: 'horelicka_kykula', name: 'Horelická Kykuľa',         elev: 753,  type: 'peak',    lat: 49.43750, lon: 18.83893, radius: 350, keywords: ['kykuľa', 'kykula'] },
+    { id: 'javorske',         name: 'Javorské',                 elev: 740,  type: 'peak',    lat: 49.45016, lon: 18.83215, radius: 280, keywords: ['javorské', 'javorske'] },
+    { id: 'petranky',         name: 'Petránky',                 elev: 854,  type: 'peak',    lat: 49.38619, lon: 18.74448, radius: 350, keywords: ['petránky', 'petranky'] },
+    { id: 'petranky_rozhl',   name: 'Petránky (rozhľadňa)',     elev: 851,  type: 'lookout', lat: 49.37422, lon: 18.73354, radius: 300, keywords: ['petránky rozhľadňa'] },
+    { id: 'vrescovka',        name: 'Vreščovka',                elev: 675,  type: 'saddle',  lat: 49.49644, lon: 18.89918, radius: 260, keywords: ['vreščovka', 'vrescovka'] },
+    { id: 'svancarovci',      name: 'Švancarovci',              elev: 670,  type: 'poi',     lat: 49.48270, lon: 18.91319, radius: 280, keywords: ['švancarovci', 'svancarovci'] },
+    { id: 'rediska',          name: 'Rediška (Košice)',         elev: 685,  type: 'peak',    lat: 49.48938, lon: 18.84159, radius: 300, keywords: ['rediška', 'rediska', 'košice'] },
+    { id: 'kamenity',         name: 'Kamenitý',                 elev: 810,  type: 'hut',     lat: 49.55489, lon: 18.68188, radius: 320, keywords: ['kamenitý', 'kamenity'] },
+    { id: 'drahosanka',       name: 'Drahošanka',               elev: 620,  type: 'peak',    lat: 49.45157, lon: 18.78855, radius: 220, keywords: ['drahošanka', 'drahosanka'] },
+    { id: 'lysa_hora',        name: 'Lysá hora',                elev: 1323, type: 'peak',    lat: 49.54600, lon: 18.44750, radius: 350, keywords: ['lysá hora', 'lysa hora'] },
+    { id: 'kasarne',          name: 'Kasárne',                  elev: 975,  type: 'hut',     lat: 49.34782, lon: 18.40193, radius: 380, keywords: ['kasárne', 'kasarne'] },
+    { id: 'slavic',           name: 'Slavíč',                   elev: 915,  type: 'hut',     lat: 49.55728, lon: 18.62275, radius: 350, keywords: ['slavíč', 'slavic'] },
+    { id: 'bumbalka',         name: 'Bumbálka',                 elev: 890,  type: 'saddle',  lat: 49.39914, lon: 18.40985, radius: 380, keywords: ['bumbálka', 'bumbalka'] },
+    { id: 'trestik',          name: 'Třeštík',                  elev: 860,  type: 'hut',     lat: 49.38881, lon: 18.41597, radius: 320, keywords: ['třeštík', 'trestik'] },
+    { id: 'girova',           name: 'Gírová',                   elev: 840,  type: 'peak',    lat: 49.53130, lon: 18.79950, radius: 260, keywords: ['gírová', 'girova'] },
+    { id: 'studenicny',       name: 'Studeničný',               elev: 717,  type: 'hut',     lat: 49.52585, lon: 18.78221, radius: 220, keywords: ['studeničný', 'studenicny'] },
+    { id: 'semetes',          name: 'Semeteš',                  elev: 680,  type: 'saddle',  lat: 49.36536, lon: 18.58527, radius: 320, keywords: ['semeteš', 'semetes'] },
+    { id: 'radhost',          name: 'Radhošť',                  elev: 1129, type: 'peak',    lat: 49.49190, lon: 18.22250, radius: 350, keywords: ['radhošť', 'radhost'] },
+    { id: 'pustevny',         name: 'Pustevny',                 elev: 1018, type: 'saddle',  lat: 49.48900, lon: 18.26450, radius: 380, keywords: ['pustevny'] },
+    { id: 'demanova',         name: 'Sedlo Demänová',           elev: 950,  type: 'saddle',  lat: 49.38777, lon: 19.12761, radius: 380, keywords: ['demänová', 'demanova'] },
+    { id: 'jamy',             name: 'Jamy (Vychylovka)',        elev: 930,  type: 'saddle',  lat: 49.36900, lon: 19.12200, radius: 380, keywords: ['jamy'] },
+    { id: 'murinkovy',        name: 'Muřinkový vrch',           elev: 935,  type: 'peak',    lat: 49.49971, lon: 18.66069, radius: 300, keywords: ['muřinkový', 'murinkovy', 'murinkov'] },
+    { id: 'biely_kriz',       name: 'Biely Kríž',               elev: 890,  type: 'saddle',  lat: 49.49813, lon: 18.54332, radius: 350, keywords: ['biely kríž', 'biely kriz', 'bílý kříž', 'bily kriz'] },
+    { id: 'solan',            name: 'Soláň',                    elev: 861,  type: 'saddle',  lat: 49.39350, lon: 18.24850, radius: 420, keywords: ['soláň', 'solan'] },
+    { id: 'javorovy',         name: 'Javorový',                 elev: 1032, type: 'peak',    lat: 49.62779, lon: 18.62738, radius: 380, keywords: ['javorový', 'javorovy'] },
+    { id: 'kohutka',          name: 'Kohútka',                  elev: 913,  type: 'hut',     lat: 49.29500, lon: 18.23000, radius: 400, keywords: ['kohútka', 'kohutka'] },
+    { id: 'zivcakova',        name: 'Živčáková',                elev: 750,  type: 'poi',     lat: 49.41136, lon: 18.55087, radius: 350, keywords: ['živčáková', 'zivcakova'] },
+    { id: 'velky_javornik',   name: 'Veľký Javorník (Beskydy)', elev: 918,  type: 'peak',    lat: 49.52700, lon: 18.16050, radius: 350, keywords: ['veľký javorník', 'velký javorník', 'velky javornik'] },
+    { id: 'ochodzita',        name: 'Ochodzita',                elev: 895,  type: 'peak',    lat: 49.54530, lon: 18.95330, radius: 380, keywords: ['ochodzita'] },
+    { id: 'bahenec',          name: 'Bahenec',                  elev: 775,  type: 'hut',     lat: 49.57972, lon: 18.82470, radius: 350, keywords: ['bahenec'] },
+    { id: 'melocik',          name: 'Sedlo Javorník (Melocík)', elev: 818,  type: 'saddle',  lat: 49.34701, lon: 18.50076, radius: 380, keywords: ['melocík', 'melocik', 'sedlo javorník', 'sedlo javornik'] },
+    { id: 'ostry',            name: 'Ostrý',                    elev: 945,  type: 'hut',     lat: 49.59329, lon: 18.64606, radius: 350, keywords: ['ostrý', 'ostry'] },
+    { id: 'mala_prasiva',     name: 'Malá Prašivá',             elev: 846,  type: 'hut',     lat: 49.63650, lon: 18.48550, radius: 380, keywords: ['prašivá', 'prasiva'] },
+    { id: 'velka_raca',       name: 'Veľká Rača',               elev: 1236, type: 'peak',    lat: 49.41350, lon: 18.96900, radius: 350, keywords: ['veľká rača', 'velka raca'] },
+    { id: 'dedovka_koliba',   name: 'Dedovka / Koliba (Rača)',  elev: 980,  type: 'hut',     lat: 49.40900, lon: 18.93800, radius: 380, keywords: ['dedovka', 'koliba'] },
+    { id: 'kozubova',         name: 'Kozubová',                 elev: 976,  type: 'hut',     lat: 49.56650, lon: 18.67250, radius: 350, keywords: ['kozubová', 'kozubova'] },
+    { id: 'milonova',         name: 'Miloňová',                 elev: 846,  type: 'lookout', lat: 49.37350, lon: 18.31600, radius: 350, keywords: ['miloňová', 'milonova'] },
+    { id: 'strbske_pleso',    name: 'Štrbské pleso',            elev: 1346, type: 'poi',     lat: 49.12050, lon: 20.06200, radius: 550, keywords: ['štrbské', 'strbske'] },
+    { id: 'popradske_pleso',  name: 'Popradské pleso',          elev: 1499, type: 'poi',     lat: 49.15350, lon: 20.08000, radius: 420, keywords: ['popradské', 'popradske'] },
+    { id: 'praded',           name: 'Praděd',                   elev: 1491, type: 'peak',    lat: 50.08300, lon: 17.23100, radius: 380, keywords: ['praděd', 'praded'] },
+    { id: 'kralova_hola',     name: 'Kráľova hoľa',             elev: 1946, type: 'peak',    lat: 48.88250, lon: 20.13900, radius: 420, keywords: ['kráľova hoľa', 'kralova hola'] },
+    { id: 'martinske_hole',   name: 'Martinské hole',           elev: 1476, type: 'peak',    lat: 49.09300, lon: 18.83150, radius: 450, keywords: ['martinské hole', 'martinske hole'] },
+    { id: 'kubinska_hola',    name: 'Kubínska hoľa (Minčol)',   elev: 1396, type: 'peak',    lat: 49.26600, lon: 19.25700, radius: 450, keywords: ['kubínska', 'kubinska'] }
+  ];
+}
+
+const poiGeoCache = new Map(); // actId|len -> { lats: Float64Array, lons: Float64Array, len, minLat, maxLat, minLon, maxLon }
+
+function getDecodedLatLonTrack(act) {
+  if (!act || !act.track || act.track.length < 5) return null;
+  const key = `${act.id}|${act.track.length}`;
+  if (poiGeoCache.has(key)) return poiGeoCache.get(key);
+  const pts = decodePolyline(act.track);
+  if (pts.length < 2) { poiGeoCache.set(key, null); return null; }
+  const n = pts.length;
+  const lats = new Float64Array(n);
+  const lons = new Float64Array(n);
+  let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const la = pts[i][0], lo = pts[i][1];
+    lats[i] = la; lons[i] = lo;
+    if (la < minLat) minLat = la; if (la > maxLat) maxLat = la;
+    if (lo < minLon) minLon = lo; if (lo > maxLon) maxLon = lo;
+  }
+  const obj = { lats, lons, len: n, minLat, maxLat, minLon, maxLon };
+  poiGeoCache.set(key, obj);
+  return obj;
+}
+
+function ptSegDistMeters(plat, plon, lat1, lon1, lat2, lon2, mPerDegLon) {
+  const x1 = (lon1 - plon) * mPerDegLon;
+  const y1 = (lat1 - plat) * 111132.92;
+  const x2 = (lon2 - plon) * mPerDegLon;
+  const y2 = (lat2 - plat) * 111132.92;
+  const dx = x2 - x1, dy = y2 - y1;
+  if (dx === 0 && dy === 0) return Math.hypot(x1, y1);
+  let t = -(x1 * dx + y1 * dy) / (dx * dx + dy * dy);
+  if (t < 0) t = 0; else if (t > 1) t = 1;
+  return Math.hypot(x1 + t * dx, y1 + t * dy);
+}
+
+function doesTrackHitPoint(geo, plat, plon, radiusM) {
+  if (!geo) return false;
+  const dLat = radiusM / 110000 + 0.002;
+  const cosLat = Math.cos(plat * Math.PI / 180) || 1;
+  const dLon = radiusM / (110000 * cosLat) + 0.003;
+  if (geo.maxLat < plat - dLat || geo.minLat > plat + dLat || geo.maxLon < plon - dLon || geo.minLon > plon + dLon) {
+    return false;
+  }
+  const mPerDegLon = 111412.84 * cosLat;
+  const { lats, lons, len } = geo;
+  for (let i = 0; i < len - 1; i++) {
+    const a0 = lats[i], a1 = lons[i], b0 = lats[i + 1], b1 = lons[i + 1];
+    if ((a0 < plat - dLat && b0 < plat - dLat) || (a0 > plat + dLat && b0 > plat + dLat)) continue;
+    if ((a1 < plon - dLon && b1 < plon - dLon) || (a1 > plon + dLon && b1 > plon + dLon)) continue;
+    if (ptSegDistMeters(plat, plon, a0, a1, b0, b1, mPerDegLon) <= radiusM) return true;
+  }
+  return false;
+}
+
+function computePoiStatForOne(poi, actsPool, mode = 'hybrid') {
+  const hits = [];
+  let bikeCount = 0, mtbCount = 0, roadCount = 0, ebikeCount = 0, footCount = 0, otherCount = 0;
+  const kws = (poi.keywords || []).map(k => String(k).trim().toLowerCase()).filter(Boolean);
+  const rad = Number(poi.radius) || 300;
+  const plat = Number(poi.lat), plon = Number(poi.lon);
+
+  for (const a of actsPool) {
+    const geo = getDecodedLatLonTrack(a);
+    let matched = false;
+    if (geo) {
+      matched = doesTrackHitPoint(geo, plat, plon, rad);
+    } else if (mode === 'hybrid' && kws.length > 0) {
+      const hay = `${a.title || ''} ${a.note || ''}`.toLowerCase();
+      matched = kws.some(kw => hay.includes(kw));
+    }
+    if (!matched) continue;
+    hits.push(a);
+    if (a.category === 'bike') {
+      bikeCount++;
+      const bt = getBikeObj(a.bike)?.type;
+      if (bt === 'mtb') mtbCount++;
+      else if (bt === 'road') roadCount++;
+      else if (bt === 'ebike') ebikeCount++;
+    } else if (a.category === 'hike' || a.category === 'walk' || a.category === 'run') {
+      footCount++;
+    } else {
+      otherCount++;
+    }
+  }
+  hits.sort((a, b) => a.date.localeCompare(b.date));
+  return {
+    poi,
+    hits,
+    allCount: hits.length,
+    bikeCount, mtbCount, roadCount, ebikeCount, footCount, otherCount,
+    firstDate: hits.length ? hits[0].date : '',
+    lastDate: hits.length ? hits[hits.length - 1].date : ''
+  };
+}
+
+function computeAllPoiStats(mode = 'hybrid', yearFilter = 'all') {
+  const pois = state.db.pois || [];
+  const actsPool = state.db.activities.filter(a => {
+    if (isHealthOnlyRecord(a) || a.category === 'indoor') return false;
+    if (yearFilter !== 'all' && String(parseDateParts(a.date).y) !== String(yearFilter)) return false;
+    return true;
+  });
+  return pois.map(poi => computePoiStatForOne(poi, actsPool, mode));
+}
+
+function renderPoisSection() {
+  const ySel = document.getElementById('poiYearSelect');
+  if (ySel) {
+    const curY = ySel.value || 'all';
+    const yrs = getAllYears();
+    ySel.innerHTML = `<option value="all">Všetky roky</option>` +
+      [...yrs].reverse().map(y => `<option value="${y}" ${String(y) === curY ? 'selected' : ''}>${y}</option>`).join('');
+  }
+  const yearFilter = document.getElementById('poiYearSelect')?.value || 'all';
+  const typeFilter = document.getElementById('poiTypeSelect')?.value || 'all';
+  const mode = document.getElementById('poiDetectMode')?.value || 'hybrid';
+  const q = (document.getElementById('poiSearchInput')?.value || '').trim().toLowerCase();
+
+  const allStats = computeAllPoiStats(mode, yearFilter);
+  const filtered = allStats.filter(st => {
+    if (typeFilter !== 'all' && (st.poi.type || 'peak') !== typeFilter) return false;
+    if (q) {
+      const hay = `${st.poi.name} ${(st.poi.keywords || []).join(' ')}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => (b.allCount - a.allCount) || (b.poi.elev || 0) - (a.poi.elev || 0));
+
+  const conquered = filtered.filter(s => s.allCount > 0).length;
+  const totAll = filtered.reduce((s, x) => s + x.allCount, 0);
+  const totBike = filtered.reduce((s, x) => s + x.bikeCount, 0);
+  const totMtb = filtered.reduce((s, x) => s + x.mtbCount, 0);
+  const totRoad = filtered.reduce((s, x) => s + x.roadCount, 0);
+  const totFoot = filtered.reduce((s, x) => s + x.footCount, 0);
+  const topOne = filtered[0];
+
+  document.getElementById('poiKpis').innerHTML = `
+    <div class="kpi"><span class="kpi-label">⛰️ Zdolané vrcholy / POI</span><span class="kpi-val">${conquered} / ${filtered.length}</span><span class="kpi-sub">${mode === 'hybrid' ? 'GPS + textová záloha' : 'prísne len GPS'}</span></div>
+    <div class="kpi"><span class="kpi-label">🏅 Výstupy spolu</span><span class="kpi-val">${fmtInt(totAll)}</span><span class="kpi-sub">${yearFilter === 'all' ? 'všetky roky' : 'rok ' + yearFilter}</span></div>
+    <div class="kpi"><span class="kpi-label">🚴 Cyklo (MTB / Cesta)</span><span class="kpi-val">${fmtInt(totBike)}</span><span class="kpi-sub">🚵 ${fmtInt(totMtb)} MTB · 🚴 ${fmtInt(totRoad)} Cestný</span></div>
+    <div class="kpi"><span class="kpi-label">🥾 Turistika / Pešo</span><span class="kpi-val">${fmtInt(totFoot)}</span><span class="kpi-sub">turistika, chôdza, beh</span></div>
+    <div class="kpi"><span class="kpi-label">👑 Najčastejší cieľ</span><span class="kpi-val" style="font-size:17px;">${topOne && topOne.allCount > 0 ? esc(topOne.poi.name) : '—'}</span><span class="kpi-sub">${topOne && topOne.allCount > 0 ? `${topOne.allCount}× (${topOne.bikeCount} cyklo · ${topOne.footCount} pešo)` : '—'}</span></div>
+  `;
+
+  let tbl = `<table><thead><tr>
+    <th>Vrchol / Bod záujmu</th><th>Typ</th><th class="num">m n. m.</th>
+    <th class="num">Spolu</th><th class="num">🚴 Cyklo</th><th class="num">🚵 MTB</th>
+    <th class="num">🚴 Cestný</th><th class="num">🥾 Pešo</th>
+    <th>Prvý</th><th>Posledný</th><th>Akcia</th>
+  </tr></thead><tbody>`;
+
+  for (const st of filtered) {
+    const p = st.poi;
+    const tm = POI_TYPE_META[p.type] || POI_TYPE_META.peak;
+    tbl += `<tr class="${st.allCount === 0 ? 'empty-day' : ''}">
+      <td><strong style="cursor:pointer;" onclick="openPoiDetailModal('${p.id}')">${esc(p.name)}</strong> <span class="muted" style="font-size:10.5px;">(${p.radius || 300}m)</span></td>
+      <td><span class="poi-type-badge">${tm.icon} ${tm.label}</span></td>
+      <td class="num muted">${p.elev ? fmtInt(p.elev) : '—'}</td>
+      <td class="num"><strong>${st.allCount}</strong></td>
+      <td class="num">${st.bikeCount || '—'}</td>
+      <td class="num" style="color:${st.mtbCount ? '#f97316' : 'var(--text-muted)'}">${st.mtbCount || '—'}</td>
+      <td class="num" style="color:${st.roadCount ? '#38bdf8' : 'var(--text-muted)'}">${st.roadCount || '—'}</td>
+      <td class="num" style="color:${st.footCount ? '#22c55e' : 'var(--text-muted)'}">${st.footCount || '—'}</td>
+      <td style="white-space:nowrap; font-size:12px;" class="muted">${st.firstDate || '—'}</td>
+      <td style="white-space:nowrap; font-size:12px;" class="muted">${st.lastDate || '—'}</td>
+      <td style="white-space:nowrap;">
+        <button class="sm" onclick="openPoiDetailModal('${p.id}')" title="Zoznam výstupov a ročný rozpis">📋</button>
+        <button class="sm" onclick="focusPoiOnHeatmap('${p.id}')" title="Ukázať na 8. mape">🎯</button>
+        <button class="sm" onclick="openPoiEditModal('${p.id}')" title="Upraviť súradnice / polomer">✏️</button>
+      </td>
+    </tr>`;
+  }
+  if (!filtered.length) {
+    tbl += `<tr><td colspan="11" class="muted" style="text-align:center; padding:18px;">Žiadne body záujmu pre zvolený filter.</td></tr>`;
+  }
+  tbl += '</tbody></table>';
+  document.getElementById('poiTableWrap').innerHTML = tbl;
+}
+
+function openPoiDetailModal(poiId) {
+  const poi = (state.db.pois || []).find(p => p.id === poiId);
+  if (!poi) return;
+  const mode = document.getElementById('poiDetectMode')?.value || 'hybrid';
+  const yearFilter = document.getElementById('poiYearSelect')?.value || 'all';
+  const actsPool = state.db.activities.filter(a => !isHealthOnlyRecord(a) && a.category !== 'indoor');
+  const st = computePoiStatForOne(poi, actsPool, mode);
+  const tm = POI_TYPE_META[poi.type] || POI_TYPE_META.peak;
+
+  document.getElementById('poiDetailTitle').textContent = `${tm.icon} ${poi.name}${poi.elev ? ` (${poi.elev} m n. m.)` : ''}`;
+  document.getElementById('poiDetailSub').textContent =
+    `GPS: ${Number(poi.lat).toFixed(5)}, ${Number(poi.lon).toFixed(5)} · Polomer: ${poi.radius || 300} m · Režim: ${mode === 'hybrid' ? 'Hybrid' : 'Len GPS'}`;
+  document.getElementById('poiDetailMapBtn').onclick = () => { closeModal('poiDetailModal'); focusPoiOnHeatmap(poi.id); };
+  document.getElementById('poiDetailEditBtn').onclick = () => { closeModal('poiDetailModal'); openPoiEditModal(poi.id); };
+
+  // Seasonal breakdown by year (zima+jar: 1-5, leto: 6-8, jeseň: 9-12)
+  const byYr = new Map();
+  for (const a of st.hits) {
+    const p = parseDateParts(a.date);
+    if (!byYr.has(p.y)) byYr.set(p.y, { y: p.y, spring: 0, summer: 0, autumn: 0, bike: 0, mtb: 0, road: 0, foot: 0, all: 0 });
+    const row = byYr.get(p.y);
+    row.all++;
+    if (p.m <= 5) row.spring++;
+    else if (p.m <= 8) row.summer++;
+    else row.autumn++;
+    if (a.category === 'bike') {
+      row.bike++;
+      const bt = getBikeObj(a.bike)?.type;
+      if (bt === 'mtb') row.mtb++;
+      else if (bt === 'road') row.road++;
+    } else if (['hike', 'walk', 'run'].includes(a.category)) row.foot++;
+  }
+  const yrRows = [...byYr.values()].sort((a, b) => b.y - a.y);
+
+  const yrTableHtml = yrRows.length ? `
+    <div class="table-wrap" style="max-height:220px; margin-bottom:14px;">
+      <table><thead><tr>
+        <th>Rok</th><th class="num">Zima+Jar</th><th class="num">Leto</th><th class="num">Jeseň</th>
+        <th class="num">Spolu</th><th class="num">🚴 Cyklo</th><th class="num">🚵 MTB</th><th class="num">🚴 Cesta</th><th class="num">🥾 Pešo</th>
+      </tr></thead><tbody>
+      ${yrRows.map(r => `<tr>
+        <td><strong>${r.y}</strong></td>
+        <td class="num muted">${r.spring || '—'}</td>
+        <td class="num muted">${r.summer || '—'}</td>
+        <td class="num muted">${r.autumn || '—'}</td>
+        <td class="num"><strong>${r.all}</strong></td>
+        <td class="num">${r.bike || '—'}</td>
+        <td class="num">${r.mtb || '—'}</td>
+        <td class="num">${r.road || '—'}</td>
+        <td class="num">${r.foot || '—'}</td>
+      </tr>`).join('')}
+      </tbody></table>
+    </div>` : '';
+
+  const listDesc = [...st.hits].reverse();
+  const actsTableHtml = listDesc.length ? `
+    <div class="table-wrap" style="max-height:280px;">
+      <table><thead><tr><th>Dátum</th><th>Šport</th><th>Trasa</th><th>Bicykel</th><th class="num">km</th><th class="num">m</th><th>Akcia</th></tr></thead><tbody>
+      ${listDesc.map(a => {
+        const cm = CAT_META[a.category] || CAT_META.other;
+        return `<tr>
+          <td style="white-space:nowrap;"><strong>${a.date}</strong></td>
+          <td><span class="badge ${cm.cls}">${cm.icon} ${cm.label}</span></td>
+          <td><strong style="cursor:pointer;" onclick="openActivityModal('${a.id}')">${esc(a.title)}</strong>${a.track ? ' <span class="tag-mini map">🗺️</span>' : ' <span class="tag-mini">text</span>'}</td>
+          <td style="font-size:12px;">${esc(getBikeName(a.bike))}</td>
+          <td class="num">${a.km ? fmtNum(a.km, 1) : '—'}</td>
+          <td class="num">${a.elev ? fmtInt(a.elev) : '—'}</td>
+          <td style="white-space:nowrap;">
+            ${a.track ? `<button class="sm" onclick="closeModal('poiDetailModal'); focusActivityOnHeatmap('${a.id}')">🎯</button>` : ''}
+            <button class="sm" onclick="openActivityModal('${a.id}')">✏️</button>
+          </td>
+        </tr>`;
+      }).join('')}
+      </tbody></table>
+    </div>` : '<div class="muted" style="padding:14px;">Zatiaľ žiadne zachytené výstupy na tento bod.</div>';
+
+  document.getElementById('poiDetailBody').innerHTML = `
+    <div class="kpi-grid" style="margin-bottom:12px;">
+      <div class="kpi"><span class="kpi-label">Výstupy spolu</span><span class="kpi-val">${st.allCount}</span><span class="kpi-sub">${st.firstDate ? `${st.firstDate} → ${st.lastDate}` : '—'}</span></div>
+      <div class="kpi"><span class="kpi-label">🚴 Cyklo spolu</span><span class="kpi-val">${st.bikeCount}</span><span class="kpi-sub">🚵 ${st.mtbCount} MTB · 🚴 ${st.roadCount} Cesta${st.ebikeCount ? ` · ⚡ ${st.ebikeCount}` : ''}</span></div>
+      <div class="kpi"><span class="kpi-label">🥾 Pešo / Turistika</span><span class="kpi-val">${st.footCount}</span><span class="kpi-sub">turistika, chôdza, beh</span></div>
+      <div class="kpi"><span class="kpi-label">📌 Ostatné</span><span class="kpi-val">${st.otherCount}</span><span class="kpi-sub">lyžovanie / ostatné</span></div>
+    </div>
+    ${yrRows.length ? '<h4 style="margin:0 0 6px; font-size:12.5px; color:var(--text-muted); text-transform:uppercase;">📅 Sezónny rozpis po rokoch</h4>' + yrTableHtml : ''}
+    <h4 style="margin:0 0 6px; font-size:12.5px; color:var(--text-muted); text-transform:uppercase;">📋 Zoznam výstupov (${listDesc.length})</h4>
+    ${actsTableHtml}
+  `;
+  document.getElementById('poiDetailModal').classList.add('open');
+}
+
+function openPoiEditModal(poiId = null, prefillCoords = null) {
+  const poi = poiId ? (state.db.pois || []).find(p => p.id === poiId) : null;
+  document.getElementById('poiEditTitle').textContent = poi ? `Upraviť POI: ${poi.name}` : 'Nový vrchol / bod záujmu';
+  document.getElementById('btnDeletePoi').style.display = poi ? 'inline-flex' : 'none';
+  document.getElementById('poiEdId').value = poi?.id || '';
+  document.getElementById('poiEdName').value = poi?.name || '';
+  document.getElementById('poiEdElev').value = poi?.elev ?? '';
+  document.getElementById('poiEdType').value = poi?.type || 'peak';
+  document.getElementById('poiEdLat').value = prefillCoords ? prefillCoords.lat.toFixed(5) : (poi?.lat ?? '');
+  document.getElementById('poiEdLon').value = prefillCoords ? prefillCoords.lon.toFixed(5) : (poi?.lon ?? '');
+  document.getElementById('poiEdRadius').value = poi?.radius || 300;
+  document.getElementById('poiEdKeywords').value = (poi?.keywords || []).join(', ');
+  document.getElementById('poiEditModal').classList.add('open');
+}
+
+function savePoiFromModal() {
+  const name = document.getElementById('poiEdName').value.trim();
+  const lat = Number(document.getElementById('poiEdLat').value);
+  const lon = Number(document.getElementById('poiEdLon').value);
+  if (!name || isNaN(lat) || isNaN(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+    alert('Vyplňte prosím Názov a platné GPS súradnice (Lat, Lon).');
+    return;
+  }
+  const id = document.getElementById('poiEdId').value || uid('poi');
+  const elevVal = document.getElementById('poiEdElev').value;
+  const kws = document.getElementById('poiEdKeywords').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+  const obj = {
+    id,
+    name,
+    elev: elevVal !== '' ? Math.round(Number(elevVal)) : null,
+    type: document.getElementById('poiEdType').value || 'peak',
+    lat: Number(lat.toFixed(5)),
+    lon: Number(lon.toFixed(5)),
+    radius: Math.max(50, Math.min(2000, Math.round(Number(document.getElementById('poiEdRadius').value) || 300))),
+    keywords: kws.length ? kws : [name.toLowerCase()]
+  };
+  if (!Array.isArray(state.db.pois)) state.db.pois = [];
+  const idx = state.db.pois.findIndex(p => p.id === id);
+  if (idx >= 0) state.db.pois[idx] = obj;
+  else state.db.pois.push(obj);
+
+  persistLocal(true);
+  closeModal('poiEditModal');
+  if (hmState.showPois) renderHeatmapPoisLayer();
+  renderCurrentView();
+  showToast(`Bod záujmu „${name}“ uložený`);
+}
+
+function deleteCurrentPoi() {
+  const id = document.getElementById('poiEdId').value;
+  if (!id || !confirm('Zmazať tento vrchol / bod záujmu?')) return;
+  state.db.pois = (state.db.pois || []).filter(p => p.id !== id);
+  persistLocal(true);
+  closeModal('poiEditModal');
+  if (hmState.showPois) renderHeatmapPoisLayer();
+  renderCurrentView();
+  showToast('POI zmazaný');
+}
+
+function restoreDefaultPois() {
+  const defaults = createDefaultPois();
+  if (!Array.isArray(state.db.pois)) state.db.pois = [];
+  const existingIds = new Set(state.db.pois.map(p => p.id));
+  let added = 0;
+  for (const dp of defaults) {
+    if (!existingIds.has(dp.id)) { state.db.pois.push(dp); added++; }
+  }
+  if (added === 0) {
+    showToast('Všetkých 46 predvolených vrcholov už v katalógu máš');
+    return;
+  }
+  persistLocal(true);
+  renderPoisSection();
+  if (hmState.showPois) renderHeatmapPoisLayer();
+  showToast(`Doplnených ${added} predvolených vrcholov`);
+}
+
+/* --- Heatmap POI Layer & Map Coordinate Picker --- */
+function toggleHeatmapPoisLayer(checked) {
+  hmState.showPois = !!checked;
+  const cb = document.getElementById('hmShowPoisToggle');
+  if (cb) cb.checked = hmState.showPois;
+  renderHeatmapPoisLayer();
+}
+
+function renderHeatmapPoisLayer() {
+  if (!hmState.map || typeof L === 'undefined') return;
+  if (hmState.poiLayer) {
+    hmState.map.removeLayer(hmState.poiLayer);
+    hmState.poiLayer = null;
+  }
+  if (!hmState.showPois) return;
+
+  const stats = computeAllPoiStats('hybrid', 'all');
+  const group = L.layerGroup();
+  for (const st of stats) {
+    const p = st.poi;
+    const tm = POI_TYPE_META[p.type] || POI_TYPE_META.peak;
+    const iconHtml = `<div class="poi-pin type-${p.type || 'peak'} ${st.allCount === 0 ? 'zero' : ''}" title="${esc(p.name)} (${st.allCount}×)">${tm.icon} ${st.allCount}</div>`;
+    const icon = L.divIcon({ className: '', html: iconHtml, iconSize: [0, 0] });
+    const marker = L.marker([p.lat, p.lon], { icon });
+    const popupHtml = `
+      <div style="min-width:190px; font-family:var(--font); color:#0f172a;">
+        <strong style="font-size:13.5px;">${tm.icon} ${esc(p.name)}</strong>${p.elev ? ` <span style="color:#64748b;">(${p.elev} m)</span>` : ''}<br/>
+        <div style="margin:5px 0; font-size:12px; line-height:1.5;">
+          Spolu: <strong>${st.allCount}×</strong><br/>
+          🚴 Cyklo: <strong>${st.bikeCount}×</strong> (MTB ${st.mtbCount} / Cesta ${st.roadCount})<br/>
+          🥾 Pešo: <strong>${st.footCount}×</strong>
+        </div>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button style="padding:3px 7px; font-size:11px; border-radius:5px; cursor:pointer; background:#0284c7; color:#fff; border:none;" onclick="openPoiDetailModal('${p.id}')">📋 Detail</button>
+          <button style="padding:3px 7px; font-size:11px; border-radius:5px; cursor:pointer; background:#e2e8f0; color:#0f172a; border:none;" onclick="openPoiEditModal('${p.id}')">✏️ Upraviť</button>
+        </div>
+      </div>`;
+    marker.bindPopup(popupHtml);
+    marker._poiId = p.id;
+    marker.addTo(group);
+  }
+  hmState.poiLayer = group;
+  hmState.poiLayer.addTo(hmState.map);
+}
+
+function focusPoiOnHeatmap(poiId) {
+  const poi = (state.db.pois || []).find(p => p.id === poiId);
+  if (!poi) return;
+  hmState.showPois = true;
+  const cb = document.getElementById('hmShowPoisToggle');
+  if (cb) cb.checked = true;
+  switchView('heatmap');
+  setTimeout(() => {
+    renderHeatmapPoisLayer();
+    if (hmState.map) {
+      hmState.map.setView([poi.lat, poi.lon], 13);
+      if (hmState.poiLayer) {
+        hmState.poiLayer.eachLayer(l => { if (l._poiId === poi.id) l.openPopup(); });
+      }
+    }
+  }, 150);
+}
+
+function startMapPoiPick(returnToEdit = false) {
+  hmState.pickPoiMode = true;
+  hmState.pickPoiReturnToEdit = !!returnToEdit;
+  if (returnToEdit) closeModal('poiEditModal');
+  hmState.showPois = true;
+  const cb = document.getElementById('hmShowPoisToggle');
+  if (cb) cb.checked = true;
+  switchView('heatmap');
+  document.getElementById('hmPickPoiBanner')?.classList.add('open');
+  document.getElementById('hmMapShell')?.classList.add('pick-cursor');
+  showToast('Kliknite na mapu na miesto nového bodu záujmu');
+}
+
+function pickPoiCoordsFromModal() {
+  startMapPoiPick(true);
+}
+
+function cancelMapPoiPick() {
+  hmState.pickPoiMode = false;
+  document.getElementById('hmPickPoiBanner')?.classList.remove('open');
+  document.getElementById('hmMapShell')?.classList.remove('pick-cursor');
+  if (hmState.pickPoiReturnToEdit) {
+    hmState.pickPoiReturnToEdit = false;
+    document.getElementById('poiEditModal').classList.add('open');
+  }
+}
+
+function finishMapPoiPick(lat, lon) {
+  const wasReturn = hmState.pickPoiReturnToEdit;
+  hmState.pickPoiMode = false;
+  hmState.pickPoiReturnToEdit = false;
+  document.getElementById('hmPickPoiBanner')?.classList.remove('open');
+  document.getElementById('hmMapShell')?.classList.remove('pick-cursor');
+  if (wasReturn) {
+    document.getElementById('poiEdLat').value = lat.toFixed(5);
+    document.getElementById('poiEdLon').value = lon.toFixed(5);
+    document.getElementById('poiEditModal').classList.add('open');
+  } else {
+    openPoiEditModal(null, { lat, lon });
+  }
+}
+
+/* --- OpenStreetMap (Overpass API) Automatic Peak Discovery --- */
+const OSM_BBOX_PRESETS = {
+  kysuce_beskydy:     [49.28, 18.25, 49.68, 19.05],
+  javorniky_valassko: [49.18, 17.95, 49.55, 18.65],
+  mala_fatra_orava:   [49.02, 18.75, 49.45, 19.55],
+  tatry:              [48.84, 19.50, 49.28, 20.38],
+  jeseniky:           [49.90, 16.95, 50.25, 17.45]
+};
+const osmState = { results: [] };
+
+function openOsmDiscoverModal(source = 'pois') {
+  const areaSel = document.getElementById('osmAreaSelect');
+  if (areaSel) {
+    areaSel.value = (source === 'map' && hmState.map) ? 'map' : 'kysuce_beskydy';
+  }
+  document.getElementById('osmDiscoverModal').classList.add('open');
+}
+
+async function runOsmPeakDiscovery() {
+  const areaKey = document.getElementById('osmAreaSelect')?.value || 'kysuce_beskydy';
+  const rad = Math.max(100, Math.min(1000, Number(document.getElementById('osmRadiusInput')?.value) || 300));
+  const incPeaks = document.getElementById('osmIncPeaks')?.checked;
+  const incSaddles = document.getElementById('osmIncSaddles')?.checked;
+  const incHuts = document.getElementById('osmIncHuts')?.checked;
+  const incTowers = document.getElementById('osmIncTowers')?.checked;
+
+  if (!incPeaks && !incSaddles && !incHuts && !incTowers) {
+    alert('Zaškrtnite aspoň jeden typ miesta (Vrcholy, Sedlá, Chaty alebo Rozhľadne).');
+    return;
+  }
+
+  let bbox;
+  if (areaKey === 'map') {
+    if (!hmState.map) {
+      alert('Najskôr otvorte 8. kartu mapy alebo vyberte jednu z prednastavených oblastí.');
+      return;
+    }
+    const b = hmState.map.getBounds();
+    bbox = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()];
+    if ((bbox[2] - bbox[0]) > 1.6 || (bbox[3] - bbox[1]) > 2.4) {
+      alert('Výrez mapy je príliš veľký (viac než ~180 km). Priblížte mapu na konkrétne pohorie alebo zvoľte prednastavenú oblasť.');
+      return;
+    }
+  } else {
+    bbox = OSM_BBOX_PRESETS[areaKey] || OSM_BBOX_PRESETS.kysuce_beskydy;
+  }
+
+  const [s, w, n, e] = bbox.map(v => v.toFixed(4));
+  const bbStr = `${s},${w},${n},${e}`;
+  const clauses = [];
+  if (incPeaks) clauses.push(`node["natural"="peak"]["name"](${bbStr});`);
+  if (incSaddles) clauses.push(`node["natural"="saddle"]["name"](${bbStr});`);
+  if (incHuts) {
+    clauses.push(`node["tourism"="alpine_hut"]["name"](${bbStr});`);
+    clauses.push(`way["tourism"="alpine_hut"]["name"](${bbStr});`);
+  }
+  if (incTowers) {
+    clauses.push(`node["man_made"="tower"]["tower:type"="observation"]["name"](${bbStr});`);
+    clauses.push(`way["man_made"="tower"]["tower:type"="observation"]["name"](${bbStr});`);
+  }
+
+  const query = `[out:json][timeout:25];(${clauses.join('')});out center;`;
+  const btn = document.getElementById('osmRunBtn');
+  const statusEl = document.getElementById('osmStatusBox');
+  const box = document.getElementById('osmResultsBox');
+  const tb = document.getElementById('osmResultsToolbar');
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Sťahujem z OSM...';
+  statusEl.textContent = `Dopytujem OpenStreetMap (Overpass API) pre oblasť [${bbStr}]...`;
+  box.innerHTML = '';
+  tb.style.display = 'none';
+
+  const endpoints = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter'
+  ];
+
+  let osmData = null, lastErr = '';
+  for (const ep of endpoints) {
+    try {
+      const resp = await fetch(ep, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: 'data=' + encodeURIComponent(query)
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      osmData = await resp.json();
+      break;
+    } catch (err) {
+      lastErr = err.message;
+    }
+  }
+
+  btn.disabled = false;
+  btn.textContent = '🚀 Skenovať moje trasy';
+
+  if (!osmData || !Array.isArray(osmData.elements)) {
+    statusEl.innerHTML = `<span class="diff-bad">Nepodarilo sa pripojiť k OpenStreetMap Overpass API (${esc(lastErr)}). Skúste to znova o chvíľu alebo zmenšite oblasť.</span>`;
+    return;
+  }
+
+  statusEl.textContent = `Načítaných ${osmData.elements.length} miest z OSM — párujem s tvojimi GPS trasami...`;
+  await yieldUi();
+
+  // Pre-filter acts with tracks inside bbox
+  const tracksInBbox = [];
+  for (const a of state.db.activities) {
+    if (isHealthOnlyRecord(a) || a.category === 'indoor') continue;
+    const geo = getDecodedLatLonTrack(a);
+    if (!geo) continue;
+    if (geo.maxLat < bbox[0] || geo.minLat > bbox[2] || geo.maxLon < bbox[1] || geo.minLon > bbox[3]) continue;
+    tracksInBbox.push({ act: a, geo });
+  }
+
+  const existingPois = state.db.pois || [];
+  const discovered = [];
+  const seenNames = new Set();
+
+  for (const el of osmData.elements) {
+    const tags = el.tags || {};
+    const name = (tags.name || '').trim();
+    const lat = el.lat ?? el.center?.lat;
+    const lon = el.lon ?? el.center?.lon;
+    if (!name || lat == null || lon == null) continue;
+
+    // Skip if already covered by existing POI within 350m or same name
+    const lowName = name.toLowerCase();
+    const alreadyExists = existingPois.some(p =>
+      p.name.toLowerCase() === lowName || haversineMeters(p.lat, p.lon, lat, lon) <= 350
+    );
+    if (alreadyExists) continue;
+
+    // Deduplicate OSM nodes with same name close together
+    const dedupKey = `${lowName}|${Math.round(lat * 200)}|${Math.round(lon * 200)}`;
+    if (seenNames.has(dedupKey)) continue;
+    seenNames.add(dedupKey);
+
+    let bikeCount = 0, mtbCount = 0, roadCount = 0, footCount = 0, allCount = 0;
+    for (const item of tracksInBbox) {
+      if (doesTrackHitPoint(item.geo, lat, lon, rad)) {
+        allCount++;
+        const a = item.act;
+        if (a.category === 'bike') {
+          bikeCount++;
+          const bt = getBikeObj(a.bike)?.type;
+          if (bt === 'mtb') mtbCount++;
+          else if (bt === 'road') roadCount++;
+        } else if (['hike', 'walk', 'run'].includes(a.category)) {
+          footCount++;
+        }
+      }
+    }
+    if (allCount === 0) continue;
+
+    let type = 'poi';
+    if (tags.natural === 'peak') type = 'peak';
+    else if (tags.natural === 'saddle') type = 'saddle';
+    else if (tags.tourism === 'alpine_hut') type = 'hut';
+    else if (tags.man_made === 'tower') type = 'lookout';
+
+    const elevParsed = tags.ele ? parseInt(String(tags.ele).replace(',', '.'), 10) : null;
+    discovered.push({
+      uid: `osm_${el.type}_${el.id}`,
+      name,
+      elev: (elevParsed && !isNaN(elevParsed)) ? elevParsed : null,
+      type,
+      lat: Number(lat.toFixed(5)),
+      lon: Number(lon.toFixed(5)),
+      radius: rad,
+      allCount, bikeCount, mtbCount, roadCount, footCount,
+      selected: allCount >= 2
+    });
+  }
+
+  discovered.sort((a, b) => (b.allCount - a.allCount) || ((b.elev || 0) - (a.elev || 0)));
+  osmState.results = discovered;
+  statusEl.innerHTML = `<strong>Hotovo!</strong> Z ${osmData.elements.length} miest v OpenStreetMap (a ${tracksInBbox.length} tvojich trás v oblasti) objavených <strong>${discovered.length} nových navštívených vrcholov / POI</strong> mimo tvojho doterajšieho zoznamu.`;
+  renderOsmResultsTable();
+}
+
+function renderOsmResultsTable() {
+  const list = osmState.results;
+  const tb = document.getElementById('osmResultsToolbar');
+  const box = document.getElementById('osmResultsBox');
+
+  if (!list.length) {
+    tb.style.display = 'none';
+    box.innerHTML = '<div class="muted" style="padding:18px; text-align:center;">V tejto oblasti sa nenašli žiadne ďalšie navštívené vrcholy mimo tvojho zoznamu.</div>';
+    updateOsmFooter();
+    return;
+  }
+
+  tb.style.display = 'flex';
+  tb.innerHTML = `
+    <span class="card-sub">Predvolene označené miesta s ≥ 2 výstupmi.</span>
+    <div style="margin-left:auto; display:flex; gap:6px;">
+      <button class="sm" onclick="osmBulkSelect('all')">✅ Označiť všetky (${list.length})</button>
+      <button class="sm" onclick="osmBulkSelect('2plus')">⭐ Len 2+ výstupy</button>
+      <button class="sm" onclick="osmBulkSelect('none')">Zrušiť výber</button>
+    </div>`;
+
+  let h = `<table><thead><tr>
+    <th style="width:32px;"></th><th>Názov (OSM)</th><th>Typ</th><th class="num">m n. m.</th>
+    <th class="num">Spolu</th><th class="num">🚴 Cyklo</th><th class="num">🚵 MTB</th><th class="num">🚴 Cesta</th><th class="num">🥾 Pešo</th>
+  </tr></thead><tbody>`;
+  for (const r of list.slice(0, 250)) {
+    const tm = POI_TYPE_META[r.type] || POI_TYPE_META.poi;
+    h += `<tr>
+      <td><input type="checkbox" ${r.selected ? 'checked' : ''} onchange="toggleOsmResult('${r.uid}', this.checked)" /></td>
+      <td><strong>${esc(r.name)}</strong> <span class="muted" style="font-size:10.5px;">(${r.lat}, ${r.lon})</span></td>
+      <td><span class="poi-type-badge">${tm.icon} ${tm.label}</span></td>
+      <td class="num muted">${r.elev ? fmtInt(r.elev) : '—'}</td>
+      <td class="num"><strong>${r.allCount}</strong></td>
+      <td class="num">${r.bikeCount || '—'}</td>
+      <td class="num">${r.mtbCount || '—'}</td>
+      <td class="num">${r.roadCount || '—'}</td>
+      <td class="num">${r.footCount || '—'}</td>
+    </tr>`;
+  }
+  h += '</tbody></table>';
+  box.innerHTML = h;
+  updateOsmFooter();
+}
+
+function toggleOsmResult(uidVal, checked) {
+  const r = osmState.results.find(x => x.uid === uidVal);
+  if (r) r.selected = checked;
+  updateOsmFooter();
+}
+
+function osmBulkSelect(mode) {
+  for (const r of osmState.results) {
+    if (mode === 'all') r.selected = true;
+    else if (mode === '2plus') r.selected = r.allCount >= 2;
+    else r.selected = false;
+  }
+  renderOsmResultsTable();
+}
+
+function updateOsmFooter() {
+  const cnt = osmState.results.filter(r => r.selected).length;
+  document.getElementById('osmAddSelectedBtn').disabled = cnt === 0;
+  document.getElementById('osmFooterInfo').innerHTML = cnt > 0
+    ? `Vybraných <strong>${cnt}</strong> nových vrcholov / POI na natrvalé uloženie do BikeMAP.`
+    : 'Vyberte miesta, ktoré chcete pridať do svojho katalógu POI.';
+}
+
+function addSelectedOsmPois() {
+  const picked = osmState.results.filter(r => r.selected);
+  if (!picked.length) return;
+  if (!Array.isArray(state.db.pois)) state.db.pois = [];
+  let added = 0;
+  for (const r of picked) {
+    state.db.pois.push({
+      id: uid('poi'),
+      name: r.name,
+      elev: r.elev,
+      type: r.type,
+      lat: r.lat,
+      lon: r.lon,
+      radius: r.radius || 300,
+      keywords: [r.name.toLowerCase()]
+    });
+    added++;
+  }
+  persistLocal(true);
+  closeModal('osmDiscoverModal');
+  if (hmState.showPois) renderHeatmapPoisLayer();
+  renderCurrentView();
+  showToast(`Pridaných ${added} nových vrcholov z OpenStreetMap!`);
+}
+
+/* ============================================================================
+   26. BODY WEIGHT TRACKER & PURE-JS OFFLINE .XLSX IMPORTER (v1.1)
+   ============================================================================ */
+function excelSerialToIso(serial) {
+  // Excel 1900 epoch with leap-year bug: serial 60 = 1900-02-29 => epoch 1899-12-30 UTC
+  const ms = Date.UTC(1899, 11, 30) + Math.round(serial) * 86400000;
+  const d = new Date(ms);
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+}
+
+async function importWeightFromXlsxFile(file) {
+  try {
+    const buf = await file.arrayBuffer();
+    const entries = readZipEntries(buf);
+    const byName = new Map(entries.map(e => [e.name.toLowerCase(), e]));
+
+    const wbEntry = byName.get('xl/workbook.xml');
+    const relsEntry = byName.get('xl/_rels/workbook.xml.rels');
+    if (!wbEntry || !relsEntry) {
+      throw new Error('Súbor nemá platnú štruktúru Excel (.xlsx).');
+    }
+
+    const dec = new TextDecoder('utf-8');
+    const wbXml = dec.decode(await extractZipEntryBytes(wbEntry));
+    const relsXml = dec.decode(await extractZipEntryBytes(relsEntry));
+
+    const dp = new DOMParser();
+    const wbDoc = dp.parseFromString(wbXml, 'application/xml');
+    const relsDoc = dp.parseFromString(relsXml, 'application/xml');
+
+    const ridMap = {};
+    for (const rel of Array.from(relsDoc.getElementsByTagName('Relationship'))) {
+      ridMap[rel.getAttribute('Id')] = rel.getAttribute('Target');
+    }
+
+    let targetPath = null;
+    const sheets = Array.from(wbDoc.getElementsByTagName('sheet'));
+    for (const sh of sheets) {
+      const shName = (sh.getAttribute('name') || '').toLowerCase();
+      if (shName.includes('hmotn') || shName.includes('váh') || shName.includes('vah') || shName.includes('weight')) {
+        const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+        if (rid && ridMap[rid]) {
+          targetPath = 'xl/' + ridMap[rid].replace(/^\/+/, '');
+          break;
+        }
+      }
+    }
+    if (!targetPath) {
+      throw new Error('V Exceli sa nenašiel list „Hmotnosť“.');
+    }
+
+    const sheetEntry = byName.get(targetPath.toLowerCase());
+    if (!sheetEntry) throw new Error(`Chýba XML hárku ${targetPath}`);
+    const sheetXml = dec.decode(await extractZipEntryBytes(sheetEntry));
+    const shDoc = dp.parseFromString(sheetXml, 'application/xml');
+
+    // Parse rows and read ONLY date + weight pairs (columns B/C and L/M, or A/B fallback)
+    const parsedByDate = new Map();
+    const rows = Array.from(shDoc.getElementsByTagName('row'));
+    for (const row of rows) {
+      const colMap = {};
+      for (const c of Array.from(row.getElementsByTagName('c'))) {
+        const ref = c.getAttribute('r') || '';
+        const col = ref.replace(/\d+/g, '').toUpperCase();
+        const t = c.getAttribute('t') || '';
+        const vEl = c.getElementsByTagName('v')[0];
+        if (vEl && vEl.textContent !== '') colMap[col] = { t, v: vEl.textContent };
+      }
+      // Check both B/C (2017-2025) and L/M (2026) blocks — ignore D..I (BMI/Tuk/Voda/Svaly/Visc/Kosti)
+      for (const [dc, wc] of [['B', 'C'], ['L', 'M'], ['A', 'B']]) {
+        const dCell = colMap[dc], wCell = colMap[wc];
+        if (!dCell || !wCell) continue;
+        if (dCell.t === 's' || wCell.t === 's') continue;
+        const ser = Number(dCell.v);
+        const wt = Number(wCell.v);
+        if (!isNaN(ser) && !isNaN(wt) && ser > 35000 && ser < 65000 && wt >= 30 && wt <= 250) {
+          const iso = excelSerialToIso(ser);
+          parsedByDate.set(iso, Number(wt.toFixed(1)));
+        }
+      }
+    }
+
+    if (parsedByDate.size === 0) {
+      throw new Error('V liste Hmotnosť sa nenašli žiadne platné záznamy (dátum + váha).');
+    }
+
+    if (!Array.isArray(state.db.bodyMetrics)) state.db.bodyMetrics = [];
+    const existingByDate = new Map(state.db.bodyMetrics.map(w => [w.date, w]));
+    let added = 0, updated = 0;
+
+    for (const [iso, wt] of parsedByDate.entries()) {
+      const ex = existingByDate.get(iso);
+      if (!ex) {
+        state.db.bodyMetrics.push({ id: uid('wt'), date: iso, weight: wt, note: '' });
+        added++;
+      } else if (Number(ex.weight) !== wt) {
+        ex.weight = wt;
+        updated++;
+      }
+    }
+    state.db.bodyMetrics.sort((a, b) => a.date.localeCompare(b.date));
+    persistLocal(true);
+    renderWeightSection();
+    showToast(`Import hmotnosti z ${file.name} hotový: +${added} nových, ${updated} upravených (spolu ${state.db.bodyMetrics.length} meraní)`);
+  } catch (e) {
+    alert('Chyba pri importe Excelu: ' + e.message);
+    console.error(e);
+  }
+}
+
+document.getElementById('weightXlsxInput')?.addEventListener('change', e => {
+  if (e.target.files?.[0]) importWeightFromXlsxFile(e.target.files[0]);
+  e.target.value = '';
+});
+
+function saveQuickWeight() {
+  const date = document.getElementById('wDateInput').value;
+  const weight = Number(document.getElementById('wValInput').value);
+  const note = document.getElementById('wNoteInput').value.trim();
+  if (!date || isNaN(weight) || weight < 30 || weight > 250) {
+    alert('Zadajte prosím platný Dátum a Váhu (30 – 250 kg).');
+    return;
+  }
+  if (!Array.isArray(state.db.bodyMetrics)) state.db.bodyMetrics = [];
+  const editId = document.getElementById('wEditId').value;
+  const roundedW = Number(weight.toFixed(1));
+
+  if (editId) {
+    const item = state.db.bodyMetrics.find(x => x.id === editId);
+    if (item) { item.date = date; item.weight = roundedW; item.note = note; }
+  } else {
+    const sameDate = state.db.bodyMetrics.find(x => x.date === date);
+    if (sameDate) {
+      sameDate.weight = roundedW;
+      if (note) sameDate.note = note;
+    } else {
+      state.db.bodyMetrics.push({ id: uid('wt'), date, weight: roundedW, note });
+    }
+  }
+  state.db.bodyMetrics.sort((a, b) => a.date.localeCompare(b.date));
+  cancelWeightEdit();
+  persistLocal(true);
+  renderWeightSection();
+  showToast(`Váha ${fmtNum(roundedW, 1)} kg (${date}) uložená`);
+}
+
+function editWeightEntry(id) {
+  const item = (state.db.bodyMetrics || []).find(x => x.id === id);
+  if (!item) return;
+  document.getElementById('wEditId').value = item.id;
+  document.getElementById('wDateInput').value = item.date;
+  document.getElementById('wValInput').value = item.weight;
+  document.getElementById('wNoteInput').value = item.note || '';
+  document.getElementById('wSaveBtn').textContent = '💾 Uložiť zmenu';
+  document.getElementById('wCancelEditBtn').style.display = 'inline-flex';
+  document.getElementById('wValInput').focus();
+}
+
+function cancelWeightEdit() {
+  document.getElementById('wEditId').value = '';
+  document.getElementById('wDateInput').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('wValInput').value = '';
+  document.getElementById('wNoteInput').value = '';
+  document.getElementById('wSaveBtn').textContent = '+ Uložiť váhu';
+  document.getElementById('wCancelEditBtn').style.display = 'none';
+}
+
+function deleteWeightEntry(id) {
+  if (!confirm('Zmazať tento záznam váhy?')) return;
+  state.db.bodyMetrics = (state.db.bodyMetrics || []).filter(x => x.id !== id);
+  persistLocal(true);
+  renderWeightSection();
+  showToast('Záznam váhy zmazaný');
+}
+
+function renderWeightSection() {
+  const dateInp = document.getElementById('wDateInput');
+  if (dateInp && !dateInp.value) dateInp.value = new Date().toISOString().slice(0, 10);
+
+  const list = [...(state.db.bodyMetrics || [])].filter(x => Number(x.weight) > 0).sort((a, b) => a.date.localeCompare(b.date));
+  if (!list.length) {
+    document.getElementById('weightKpis').innerHTML = `
+      <div class="kpi"><span class="kpi-label">⚖️ Zatiaľ bez meraní</span><span class="kpi-val">—</span><span class="kpi-sub">Pridajte aktuálnu váhu vyššie alebo kliknite na 📥 Import z Excelu (.xlsx)</span></div>`;
+    destroyChart('ch_weight_main');
+    destroyChart('ch_weight_years');
+    document.getElementById('weightTableWrap').innerHTML = '<div class="muted" style="padding:16px;">Zatiaľ žiadne záznamy hmotnosti.</div>';
+    return;
+  }
+
+  const latest = list[list.length - 1];
+  const prev = list.length >= 2 ? list[list.length - 2] : null;
+  const curY = parseDateParts(latest.date).y;
+  const firstOfCurY = list.find(x => parseDateParts(x.date).y === curY);
+  const diffPrev = prev ? (latest.weight - prev.weight) : null;
+  const diffYtd = firstOfCurY ? (latest.weight - firstOfCurY.weight) : null;
+
+  const minObj = list.reduce((m, x) => x.weight < m.weight ? x : m, list[0]);
+  const maxObj = list.reduce((m, x) => x.weight > m.weight ? x : m, list[0]);
+  const avgAll = list.reduce((s, x) => s + Number(x.weight), 0) / list.length;
+
+  document.getElementById('weightKpis').innerHTML = `
+    <div class="kpi"><span class="kpi-label">⚖️ Aktuálna váha</span><span class="kpi-val">${fmtNum(latest.weight, 1)} kg</span><span class="kpi-sub">${latest.date}${diffPrev !== null ? ` (${diffPrev >= 0 ? '+' : ''}${fmtNum(diffPrev, 1)} kg)` : ''}</span></div>
+    <div class="kpi"><span class="kpi-label">📅 Zmena v roku ${curY}</span><span class="kpi-val" style="color:${diffYtd !== null && diffYtd <= 0 ? 'var(--green)' : 'var(--orange)'}">${diffYtd !== null ? `${diffYtd >= 0 ? '+' : ''}${fmtNum(diffYtd, 1)} kg` : '—'}</span><span class="kpi-sub">${firstOfCurY ? `od ${fmtNum(firstOfCurY.weight, 1)} kg (${firstOfCurY.date})` : '—'}</span></div>
+    <div class="kpi"><span class="kpi-label">📉 Historické minimum</span><span class="kpi-val" style="color:var(--green)">${fmtNum(minObj.weight, 1)} kg</span><span class="kpi-sub">${minObj.date}</span></div>
+    <div class="kpi"><span class="kpi-label">📈 Historické maximum</span><span class="kpi-val" style="color:var(--orange)">${fmtNum(maxObj.weight, 1)} kg</span><span class="kpi-sub">${maxObj.date}</span></div>
+    <div class="kpi"><span class="kpi-label">📊 Priemer / Merania</span><span class="kpi-val">${fmtNum(avgAll, 1)} kg</span><span class="kpi-sub">${fmtInt(list.length)} záznamov spolu</span></div>
+  `;
+
+  // Populate table year filter
+  const yrs = [...new Set(list.map(x => parseDateParts(x.date).y))].sort((a, b) => b - a);
+  const ySel = document.getElementById('weightTableYearFilter');
+  const curSel = ySel.value || 'all';
+  ySel.innerHTML = `<option value="all">Všetky roky (${list.length})</option>` +
+    yrs.map(y => `<option value="${y}" ${String(y) === curSel ? 'selected' : ''}>${y}</option>`).join('');
+
+  renderWeightCharts();
+  renderWeightTable();
+}
+
+function renderWeightCharts() {
+  const list = [...(state.db.bodyMetrics || [])].filter(x => Number(x.weight) > 0).sort((a, b) => a.date.localeCompare(b.date));
+  if (!list.length) return;
+
+  // 1. Main weight chart
+  const range = document.getElementById('weightRangeSelect')?.value || 'all';
+  const showMa = document.getElementById('weightShowMa')?.checked !== false;
+  const showKm = document.getElementById('weightShowKm')?.checked !== false;
+
+  const lastDate = list[list.length - 1].date;
+  const lastY = parseDateParts(lastDate).y;
+  let scoped = list;
+  if (range === '1y') {
+    const cutoff = `${lastY - 1}${lastDate.slice(4)}`;
+    scoped = list.filter(x => x.date >= cutoff);
+  } else if (range === '3y') {
+    const cutoff = `${lastY - 3}${lastDate.slice(4)}`;
+    scoped = list.filter(x => x.date >= cutoff);
+  }
+
+  const labels = scoped.map(x => x.date);
+  const wVals = scoped.map(x => Number(x.weight));
+  const maVals = wVals.map((_, i) => {
+    const start = Math.max(0, i - 3);
+    let s = 0, c = 0;
+    for (let j = start; j <= i; j++) { s += wVals[j]; c++; }
+    return Number((s / c).toFixed(2));
+  });
+
+  // Compute bike km in the interval between previous weighing and this weighing (up to 14 days lookback)
+  const bikeActs = state.db.activities.filter(isOutdoorBikeActivity);
+  const kmByDate = new Map();
+  for (const a of bikeActs) kmByDate.set(a.date, (kmByDate.get(a.date) || 0) + (Number(a.km) || 0));
+  const toUtcDay = iso => { const p = parseDateParts(iso); return Math.floor(Date.UTC(p.y, p.m - 1, p.d) / 86400000); };
+
+  const kmBars = scoped.map((x, idx) => {
+    const endDay = toUtcDay(x.date);
+    const startDay = idx > 0 ? Math.max(endDay - 14, toUtcDay(scoped[idx - 1].date) + 1) : (endDay - 6);
+    let sum = 0;
+    for (let dn = startDay; dn <= endDay; dn++) {
+      const dt = new Date(dn * 86400000);
+      const iso = `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+      sum += kmByDate.get(iso) || 0;
+    }
+    return Number(sum.toFixed(1));
+  });
+
+  destroyChart('ch_weight_main');
+  const ctx = document.getElementById('ch_weight_main');
+  if (ctx) {
+    const tc = getChartThemeColors();
+    const datasets = [];
+    if (showKm) {
+      datasets.push({
+        type: 'bar',
+        label: 'Cyklo km v týždni',
+        data: kmBars,
+        yAxisID: 'yKm',
+        backgroundColor: 'rgba(59, 130, 246, 0.22)',
+        borderColor: 'rgba(59, 130, 246, 0.45)',
+        borderWidth: 1,
+        order: 3
+      });
+    }
+    datasets.push({
+      type: 'line',
+      label: 'Váha (kg)',
+      data: wVals,
+      yAxisID: 'y',
+      borderColor: showMa ? 'rgba(56, 189, 248, 0.55)' : '#38bdf8',
+      backgroundColor: 'transparent',
+      borderWidth: showMa ? 1.5 : 2.5,
+      pointRadius: scoped.length <= 60 ? 3 : 0,
+      tension: 0.15,
+      order: 2
+    });
+    if (showMa) {
+      datasets.push({
+        type: 'line',
+        label: 'Kĺzavý priemer (4 týž.)',
+        data: maVals,
+        yAxisID: 'y',
+        borderColor: '#22c55e',
+        backgroundColor: 'transparent',
+        borderWidth: 2.8,
+        pointRadius: 0,
+        tension: 0.25,
+        order: 1
+      });
+    }
+    state.charts['ch_weight_main'] = new Chart(ctx, {
+      data: { labels, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { position: 'bottom', labels: { color: tc.text, boxWidth: 12, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              label: c => `${c.dataset.label}: ${fmtNum(c.parsed.y, 1)} ${c.dataset.yAxisID === 'yKm' ? 'km' : 'kg'}`
+            }
+          }
+        },
+        scales: {
+          x: { ticks: { color: tc.text, maxRotation: 0, autoSkip: true, maxTicksLimit: 14 }, grid: { color: tc.grid } },
+          y: { position: 'left', beginAtZero: false, ticks: { color: tc.text, callback: v => v + ' kg' }, grid: { color: tc.grid } },
+          ...(showKm ? {
+            yKm: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { color: tc.text, callback: v => v + ' km' } }
+          } : {})
+        }
+      }
+    });
+  }
+
+  // 2. Seasonal Weight Comparison (52 weeks JAN-DEC across years)
+  const yearsAll = [...new Set(list.map(x => parseDateParts(x.date).y))].sort((a, b) => a - b);
+  const compPreset = document.getElementById('weightYearCompPreset')?.value || 'last3';
+  let selYrs = yearsAll;
+  if (compPreset === 'last3') selYrs = yearsAll.slice(-3);
+  else if (compPreset === 'last5') selYrs = yearsAll.slice(-5);
+  else if (compPreset === 'best_recent') {
+    const avgByY = yearsAll.map(y => {
+      const ys = list.filter(x => parseDateParts(x.date).y === y);
+      return { y, avg: ys.reduce((s, x) => s + Number(x.weight), 0) / ys.length };
+    });
+    const lightestY = avgByY.sort((a, b) => a.avg - b.avg)[0]?.y;
+    const set = new Set(yearsAll.slice(-2));
+    if (lightestY) set.add(lightestY);
+    selYrs = [...set].sort((a, b) => a - b);
+  }
+
+  const wkLabels = Array.from({ length: 53 }, (_, i) => `T${i + 1}`);
+  const yrDatasets = selYrs.map(y => {
+    const wkSum = new Array(53).fill(0), wkCnt = new Array(53).fill(0);
+    for (const x of list) {
+      const p = parseDateParts(x.date);
+      if (p.y !== y) continue;
+      const wk = getIsoWeek(p.y, p.m, p.d);
+      if (wk >= 1 && wk <= 53) { wkSum[wk - 1] += Number(x.weight); wkCnt[wk - 1]++; }
+    }
+    const data = wkSum.map((s, i) => wkCnt[i] > 0 ? Number((s / wkCnt[i]).toFixed(1)) : null);
+    const col = getYearColor(y);
+    return {
+      label: String(y), data, borderColor: col, backgroundColor: col,
+      borderWidth: y === yearsAll[yearsAll.length - 1] ? 3 : 1.8,
+      pointRadius: 1.5, tension: 0.2, spanGaps: true
+    };
+  });
+  makeLineChart('ch_weight_years', wkLabels, yrDatasets, { unit: 'kg', dec: 1, beginAtZero: false, allowAvg: false });
+}
+
+function renderWeightTable() {
+  const listAsc = [...(state.db.bodyMetrics || [])].filter(x => Number(x.weight) > 0).sort((a, b) => a.date.localeCompare(b.date));
+  const diffMap = new Map();
+  for (let i = 0; i < listAsc.length; i++) {
+    diffMap.set(listAsc[i].id, i > 0 ? (listAsc[i].weight - listAsc[i - 1].weight) : null);
+  }
+  const yf = document.getElementById('weightTableYearFilter')?.value || 'all';
+  const shown = [...listAsc].reverse().filter(x => yf === 'all' || String(parseDateParts(x.date).y) === yf);
+
+  let tbl = `<table><thead><tr><th>Dátum</th><th class="num">Váha (kg)</th><th class="num">Zmena</th><th>Poznámka</th><th>Akcia</th></tr></thead><tbody>`;
+  for (const x of shown) {
+    const d = diffMap.get(x.id);
+    const dHtml = d === null ? '<span class="muted">—</span>'
+      : `<span style="color:${d < 0 ? 'var(--green)' : (d > 0 ? 'var(--orange)' : 'var(--text-muted)')}; font-weight:700;">${d > 0 ? '+' : ''}${fmtNum(d, 1)} kg</span>`;
+    tbl += `<tr>
+      <td style="white-space:nowrap;"><strong>${x.date}</strong></td>
+      <td class="num"><strong>${fmtNum(x.weight, 1)}</strong></td>
+      <td class="num">${dHtml}</td>
+      <td class="muted">${esc(x.note || '')}</td>
+      <td style="white-space:nowrap;">
+        <button class="sm" onclick="editWeightEntry('${x.id}')" title="Upraviť">✏️</button>
+        <button class="sm danger" onclick="deleteWeightEntry('${x.id}')" title="Zmazať">✕</button>
+      </td>
+    </tr>`;
+  }
+  tbl += '</tbody></table>';
+  document.getElementById('weightTableWrap').innerHTML = shown.length ? tbl : '<div class="muted" style="padding:14px;">Žiadne záznamy pre zvolený rok.</div>';
 }
 
 applyTheme(localStorage.getItem(LS_THEME_KEY) || 'dark');
