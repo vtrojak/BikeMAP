@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BikeMAP v0.6 — Digitálna cyklistická a outdoorová kronika</title>
+  <title>BikeMAP v0.7 — Digitálna cyklistická a outdoorová kronika</title>
   <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png" />
   <link rel="shortcut icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" sizes="512x512" href="./favicon.png" />
@@ -556,7 +556,7 @@
     <img src="./favicon.png" alt="BikeMAP" class="brand-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
     <span style="display:none; font-size:20px;">🚴</span>
     <span>BikeMAP</span>
-    <span class="brand-badge">v0.6</span>
+    <span class="brand-badge">v0.7</span>
   </div>
   <div class="topbar-actions">
     <span id="syncPill" class="sync-pill empty"><span class="dot"></span><span id="syncText">Bez dát</span></span>
@@ -587,6 +587,13 @@
     <div style="display:flex; gap:8px;">
       <button class="sm primary" onclick="resolveConflict('keepLocal')">Ponechať moje rozpracované zmeny</button>
       <button class="sm" onclick="resolveConflict('useRemote')">Načítať čerstvý bike.data.json</button>
+    </div>
+  </div>
+  <div id="dupAlertBanner" class="banner" style="background:var(--red-soft); border-color:rgba(239,68,68,0.55);">
+    <div id="dupAlertText"></div>
+    <div style="display:flex; gap:8px;">
+      <button class="sm primary" onclick="openGarminImportModal('dupes')">🧹 Otvoriť čistič duplikátov</button>
+      <button class="sm" onclick="dismissDupBanner()">Skryť</button>
     </div>
   </div>
 
@@ -1270,7 +1277,8 @@
       <div class="subtabs" style="margin-bottom:10px;">
         <button class="subtab active" data-gphase="json" onclick="switchGarminPhase('json')">1. Fáza: Garmin JSON (telemetria &amp; bicykle)</button>
         <button class="subtab" data-gphase="fit" onclick="switchGarminPhase('fit')">2. Fáza: Garmin .ZIP / .FIT / .GPX (mapy, profily &amp; teploty)</button>
-        <button class="subtab" data-gphase="cleanup" id="giCleanupTabBtn" onclick="switchGarminPhase('cleanup')">🧹 Oprava zlých spárovaní <span class="triage-cnt" id="giBadCntBadge">0</span></button>
+        <button class="subtab" data-gphase="dupes" id="giDupesTabBtn" onclick="switchGarminPhase('dupes')">🧹 Duplikáty &amp; cudzie Cyklo <span class="triage-cnt" id="giDupCntBadge">0</span></button>
+        <button class="subtab" data-gphase="cleanup" id="giCleanupTabBtn" onclick="switchGarminPhase('cleanup')">🔧 Zlé spárovania <span class="triage-cnt" id="giBadCntBadge">0</span></button>
       </div>
 
       <div id="giPhaseHint" class="card-sub" style="margin-bottom:10px;"></div>
@@ -1334,6 +1342,16 @@
         <div id="giCleanupToolbar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;"></div>
         <div class="triage-table-box" id="giCleanupTableBox"></div>
       </div>
+
+      <div id="giDupesArea" style="display:none;">
+        <div class="cleanup-banner" style="background:var(--red-soft); border-color:rgba(239,68,68,0.45);">
+          <strong>🧹 Čistič zdvojených .FIT / .GPX záznamov a nesprávne zaradených Cyklo importov:</strong><br/>
+          Pred zmazaním každého duplikátu aplikácia <strong>automaticky zachráni chýbajúce dáta</strong> (mapu trasy, výškový profil aj priemernú Garmin teplotu °C) a prenesie ich na tvoj pôvodný záznam v kronike. Tvoje pôvodné Excel záznamy sa nikdy nezmažú.
+        </div>
+        <div class="kpi-grid" id="giDupesPreviewKpis" style="margin-bottom:10px;"></div>
+        <div id="giDupesToolbar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;"></div>
+        <div class="triage-table-box" id="giDupesTableBox"></div>
+      </div>
     </div>
     <div class="modal-foot">
       <div id="giApplySummary" class="card-sub">Vyberte Garmin súbory pre analýzu a porovnanie s kronikou.</div>
@@ -1380,7 +1398,7 @@ const MONTH_PALETTE = [
 
 function createEmptyDb() {
   return {
-    meta: { version: '0.6', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
+    meta: { version: '0.7', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
     catalogs: {
       bikes: [
         { id: 'comp1998',  name: 'Comp 1998',              type: 'mtb',    year: 1998, color: '#94a3b8' },
@@ -1578,7 +1596,7 @@ function refreshDbSizeEstimate() {
 
 function persistLocal(incrementDirty = false) {
   if (incrementDirty) state.dirtyCount++;
-  state.db.meta.version = '0.6';
+  state.db.meta.version = '0.7';
   state.db.meta.updatedAt = new Date().toISOString();
   try { localStorage.setItem(LS_DIRTY_KEY, String(state.dirtyCount)); } catch (e) {}
   refreshDbSizeEstimate();
@@ -1802,10 +1820,20 @@ function getAllYears() {
   return [...set].sort((a, b) => a - b);
 }
 
+function isOutdoorBikeActivity(a) {
+  if (!a || a.category !== 'bike') return false;
+  if (a.bike === 'kura2017') return false;
+  const bObj = a.bike ? getBikeObj(a.bike) : null;
+  if (bObj && bObj.type === 'indoor') return false;
+  const gt = String(a.garminType || '').toLowerCase();
+  if (gt.includes('indoor_cycling') || gt.includes('virtual_ride')) return false;
+  return true;
+}
+
 function getActiveBikeYears() {
   const set = new Set();
   for (const a of state.db.activities) {
-    if (a.category === 'bike') set.add(parseDateParts(a.date).y);
+    if (isOutdoorBikeActivity(a)) set.add(parseDateParts(a.date).y);
   }
   return [...set].sort((a, b) => a - b);
 }
@@ -1838,7 +1866,7 @@ function getWeatherObj(id) {
 
 function computeBikeAnalytics() {
   const years = getAllYears();
-  const bikeActs = state.db.activities.filter(a => a.category === 'bike');
+  const bikeActs = state.db.activities.filter(isOutdoorBikeActivity);
 
   const abs = { km: 0, sec: 0, elev: 0, count: 0 };
   const byYear = {};
@@ -2046,6 +2074,8 @@ function afterDbLoaded() {
   state.garageYear = latestActive;
   state.multiHeatmapYear = latestActive;
   resetHeatmapFilterDefaults();
+  giState.dupBannerDismissed = false;
+  updateDupAlertBanner();
 
   refreshDbSizeEstimate();
   updateSyncPill();
@@ -4840,6 +4870,162 @@ const giState = {
 };
 
 giState.cleanupSelection = new Set();
+giState.dupeActions = new Map(); // actId -> 'delete' | 'keep' | 'to_run' | 'to_hike' | 'to_tennis' | 'to_ski' | 'to_other'
+giState.dupBannerDismissed = false;
+
+function getActivityKeepPriority(a) {
+  let score = 0;
+  if (a.source === 'excel') score += 1000;
+  else if (a.source === 'manual') score += 900;
+  else if (a.source === 'garmin_json') score += 500;
+  else score += 100; // fit / gpx / garmin
+  if (a.bike) score += 40;
+  if (a.weather) score += 20;
+  if (a.note) score += 15;
+  if (a.partners?.length) score += 15;
+  if (a.title && !/^vlado3ak_\d+/i.test(a.title) && !/^\d{2}\/\d{2}\/\d{4}\s/.test(a.title)) score += 35;
+  return score;
+}
+
+function isSuspiciousRawImport(a) {
+  if (!a) return false;
+  if (a.source === 'excel' || a.source === 'manual') return false;
+  if (/^vlado3ak_\d+/i.test(a.title || '')) return true;
+  if (/^\d{2}\/\d{2}\/\d{4}\s/.test(a.title || '')) return true;
+  if (a.source === 'fit' || a.source === 'gpx') return true;
+  return false;
+}
+
+function findDuplicateAndStrayActivities() {
+  const acts = state.db.activities;
+  const byDate = new Map();
+  for (const a of acts) {
+    if (!byDate.has(a.date)) byDate.set(a.date, []);
+    byDate.get(a.date).push(a);
+  }
+
+  const exactDupes = [];
+  const markedIds = new Set();
+
+  for (const [dateStr, dayList] of byDate.entries()) {
+    if (dayList.length < 2) continue;
+    const sorted = [...dayList].sort((a, b) => getActivityKeepPriority(b) - getActivityKeepPriority(a));
+
+    for (let i = 0; i < sorted.length; i++) {
+      const cand = sorted[i];
+      if (cand.source === 'excel' || cand.source === 'manual') continue;
+      if (markedIds.has(cand.id)) continue;
+
+      let matchedOrig = null;
+      let matchReason = '';
+
+      for (let j = 0; j < i; j++) {
+        const orig = sorted[j];
+        if (markedIds.has(orig.id)) continue;
+
+        // 1. Exact garminId
+        if (cand.garminId && orig.garminId && String(cand.garminId) === String(orig.garminId)) {
+          matchedOrig = orig; matchReason = 'Zhodné Garmin ID'; break;
+        }
+        // 2. Exact UTC start time (±15 min)
+        if (cand.garminStartMs && orig.garminStartMs && Math.abs(cand.garminStartMs - orig.garminStartMs) <= 15 * 60 * 1000) {
+          matchedOrig = orig; matchReason = 'Zhodný čas štartu'; break;
+        }
+        // 3. Telemetry fingerprint (km, sec, elev, avgHr, maxElev)
+        const cKm = Number(cand.km) || 0, oKm = Number(orig.km) || 0;
+        const cSec = Number(cand.sec) || 0, oSec = Number(orig.sec) || 0;
+        const cEl = Number(cand.elev) || 0, oEl = Number(orig.elev) || 0;
+        const cHr = Number(cand.metrics?.avgHr) || 0, oHr = Number(orig.metrics?.avgHr) || 0;
+        const cMaxE = Number(cand.metrics?.maxElev) || 0, oMaxE = Number(orig.metrics?.maxElev) || 0;
+
+        const kmOk = cKm > 0.4 && oKm > 0.4 && Math.abs(cKm - oKm) <= Math.max(2.1, oKm * 0.22);
+        const secOk = cSec > 120 && oSec > 120 && Math.abs(cSec - oSec) <= Math.max(1500, oSec * 0.25);
+        const elOk = cEl > 15 && oEl > 15 && Math.abs(cEl - oEl) <= Math.max(40, oEl * 0.25);
+        const hrOk = cHr > 50 && oHr > 50 && Math.abs(cHr - oHr) <= 4;
+        const maxEOk = cMaxE > 100 && oMaxE > 100 && Math.abs(cMaxE - oMaxE) <= 25;
+
+        const sigs = [];
+        if (kmOk) sigs.push('km');
+        if (secOk) sigs.push('čas');
+        if (elOk) sigs.push('prev.');
+        if (hrOk) sigs.push('tep');
+        if (maxEOk) sigs.push('max n.m.');
+
+        if (sigs.length >= 2 && (kmOk || (hrOk && maxEOk) || (elOk && secOk))) {
+          matchedOrig = orig;
+          matchReason = `Zhoda telemetrie (${sigs.join(' + ')})`;
+          break;
+        }
+      }
+
+      if (matchedOrig) {
+        markedIds.add(cand.id);
+        const rescue = [];
+        const om = matchedOrig.metrics || {}, cm = cand.metrics || {};
+        if (!matchedOrig.track && cand.track) rescue.push('🗺️ mapa');
+        if (!matchedOrig.elevProfile && cand.elevProfile) rescue.push('⛰️ profil');
+        if ((om.garminAvgTemp === null || om.garminAvgTemp === undefined) && cm.garminAvgTemp !== null && cm.garminAvgTemp !== undefined) rescue.push('🌡️ priem.°C');
+        if ((om.garminMinTemp === null || om.garminMinTemp === undefined) && cm.garminMinTemp !== null && cm.garminMinTemp !== undefined) rescue.push('🌡️ min/max°C');
+        if (!om.avgHr && cm.avgHr) rescue.push('❤️ tep');
+        exactDupes.push({ kind: 'duplicate', act: cand, orig: matchedOrig, reason: matchReason, rescue, defaultAction: 'delete' });
+      }
+    }
+  }
+
+  // Secondary check: stray imported raw .FIT/.GPX entries placed in Cyklo without a bike (e.g., Home trail Run)
+  const strayBikes = [];
+  for (const a of acts) {
+    if (markedIds.has(a.id)) continue;
+    if (a.category !== 'bike') continue;
+    if (a.source === 'excel' || a.source === 'manual') continue;
+    const rawName = /^vlado3ak_\d+/i.test(a.title || '') || /^\d{2}\/\d{2}\/\d{4}\s/.test(a.title || '');
+    const noBikeRaw = !a.bike && (a.source === 'fit' || a.source === 'gpx');
+    const titleLow = (a.title || '').toLowerCase();
+    const avgSpd = a.sec > 0 && a.km > 0 ? (a.km / (a.sec / 3600)) : 0;
+
+    if (rawName || noBikeRaw) {
+      let suggested = 'delete';
+      let reason = rawName ? 'Surový .FIT/.GPX import v Cyklo bez priradeného bicykla' : 'Import z .FIT/.GPX v Cyklo bez bicykla';
+      if (/(beh|run)/i.test(titleLow)) {
+        suggested = 'to_run'; reason = 'Pravdepodobne beh importovaný ako Cyklo';
+      } else if (/(turist|pešo|chôdz|prechádzk|walk|hike)/i.test(titleLow) || (avgSpd > 0 && avgSpd < 7.5 && a.km < 25)) {
+        suggested = 'to_hike'; reason = `Nízka rýchlosť (${fmtNum(avgSpd,1)} km/h) — pravdepodobne turistika/chôdza`;
+      } else if (/(lyž|ski)/i.test(titleLow)) {
+        suggested = 'to_ski'; reason = 'Lyžovanie importované ako Cyklo';
+      } else if (/(tenis|tennis)/i.test(titleLow)) {
+        suggested = 'to_tennis'; reason = 'Tenis importovaný ako Cyklo';
+      }
+      strayBikes.push({ kind: 'stray_bike', act: a, orig: null, reason, rescue: [], defaultAction: suggested });
+    }
+  }
+
+  const all = [...exactDupes, ...strayBikes].sort((x, y) => x.act.date.localeCompare(y.act.date));
+  return { all, exactDupes, strayBikes };
+}
+
+function updateDupAlertBanner() {
+  const banner = document.getElementById('dupAlertBanner');
+  if (!banner) return;
+  const { all, exactDupes, strayBikes } = findDuplicateAndStrayActivities();
+  const dupBadge = document.getElementById('giDupCntBadge');
+  const dupTabBtn = document.getElementById('giDupesTabBtn');
+  if (dupBadge) dupBadge.textContent = all.length;
+  if (dupTabBtn) dupTabBtn.classList.toggle('warn-tab', all.length > 0);
+
+  if (all.length === 0 || giState.dupBannerDismissed) {
+    banner.classList.remove('show');
+    return;
+  }
+  const bikeAffected = all.filter(x => x.act.category === 'bike').length;
+  document.getElementById('dupAlertText').innerHTML =
+    `<strong>⚠️ Zistených ${all.length} zdvojených alebo zle zaradených .FIT/.GPX záznamov</strong> (${exactDupes.length}× presný duplikát, ${strayBikes.length}× cudzí záznam v Cyklo; spolu skresľujú Cyklo štatistiky o <strong>+${bikeAffected} jázd</strong>). Pred zmazaním automaticky zachránime mapy aj teploty do pôvodných záznamov.`;
+  banner.classList.add('show');
+}
+
+function dismissDupBanner() {
+  giState.dupBannerDismissed = true;
+  document.getElementById('dupAlertBanner')?.classList.remove('show');
+}
 
 function refreshBadPairingsBadge() {
   const bad = findBadGarminPairings();
@@ -4847,12 +5033,14 @@ function refreshBadPairingsBadge() {
   const tabBtn = document.getElementById('giCleanupTabBtn');
   if (badge) badge.textContent = bad.length;
   if (tabBtn) tabBtn.classList.toggle('warn-tab', bad.length > 0);
+  updateDupAlertBanner();
   return bad;
 }
 
 function openGarminImportModal(phase = null) {
   const bad = refreshBadPairingsBadge();
-  const targetPhase = phase || (bad.length > 0 ? 'cleanup' : 'json');
+  const dupes = findDuplicateAndStrayActivities().all;
+  const targetPhase = phase || (dupes.length > 0 ? 'dupes' : (bad.length > 0 ? 'cleanup' : 'json'));
   giState.phase = targetPhase;
   document.getElementById('garminImportModal').classList.add('open');
   switchGarminPhase(targetPhase, false);
@@ -4875,21 +5063,34 @@ function switchGarminPhase(phase, resetResults = true) {
   const trackWrap = document.getElementById('giStoreTrackWrap');
   const importWrap = document.getElementById('giImportControlsWrap');
   const cleanupArea = document.getElementById('giCleanupArea');
+  const dupesArea = document.getElementById('giDupesArea');
   const applyBtn = document.getElementById('giApplyBtn');
 
   refreshBadPairingsBadge();
 
+  if (phase === 'dupes') {
+    importWrap.style.display = 'none';
+    cleanupArea.style.display = 'none';
+    dupesArea.style.display = 'block';
+    document.getElementById('giPhaseHint').innerHTML =
+      '<strong>Čistenie duplikátov (v0.7):</strong> Odstráni zdvojené .FIT/.GPX záznamy z kroniky a prenesie ich mapy aj Garmin teploty do pôvodných aktivít. Obnoví presné čísla vonkajšej cyklistiky na dlaždiciach.';
+    renderGarminDupesPanel(true);
+    return;
+  }
+
   if (phase === 'cleanup') {
     importWrap.style.display = 'none';
+    dupesArea.style.display = 'none';
     cleanupArea.style.display = 'block';
     document.getElementById('giPhaseHint').innerHTML =
-      '<strong>Krok 0 (Oprava):</strong> Najprv vyčistite nesprávne spárované športy, potom prepnite na <strong>1. Fázu (JSON)</strong> a <strong>2. Fázu (ZIP)</strong> — v0.4 už prísne izoluje športy, takže tenis ani prechádzka nikdy neobsadia cyklo-výjazd.';
+      '<strong>Oprava krížových športov:</strong> Odstráni chybnú Garmin vrstvu z nesprávne spárovaných záznamov (napr. tenis pri cyklo-výjazde) bez straty tvojich ručných Excel hodnôt.';
     renderGarminCleanupPanel(true);
     return;
   }
 
   importWrap.style.display = 'block';
   cleanupArea.style.display = 'none';
+  dupesArea.style.display = 'none';
   applyBtn.textContent = '✅ Aplikovať vybrané do BikeMAP';
   applyBtn.className = 'success';
   applyBtn.onclick = applyGarminImport;
@@ -4924,6 +5125,197 @@ function switchGarminPhase(phase, resetResults = true) {
   } else {
     updateGarminApplyFooter();
   }
+}
+
+
+function renderGarminDupesPanel(resetActions = false) {
+  const { all, exactDupes, strayBikes } = findDuplicateAndStrayActivities();
+  const dupBadge = document.getElementById('giDupCntBadge');
+  if (dupBadge) dupBadge.textContent = all.length;
+
+  if (resetActions) {
+    giState.dupeActions = new Map();
+    for (const item of all) giState.dupeActions.set(item.act.id, item.defaultAction);
+  } else {
+    const validIds = new Set(all.map(x => x.act.id));
+    for (const id of Array.from(giState.dupeActions.keys())) {
+      if (!validIds.has(id)) giState.dupeActions.delete(id);
+    }
+    for (const item of all) {
+      if (!giState.dupeActions.has(item.act.id)) giState.dupeActions.set(item.act.id, item.defaultAction);
+    }
+  }
+
+  // Compute live preview of Outdoor Bike KPIs after applying current dupeActions
+  let delCnt = 0, moveCnt = 0, rescueCnt = 0;
+  const delSet = new Set();
+  const moveMap = new Map();
+  for (const item of all) {
+    const act = giState.dupeActions.get(item.act.id) || 'keep';
+    if (act === 'delete') {
+      delCnt++; delSet.add(item.act.id);
+      if (item.rescue.length) rescueCnt++;
+    } else if (act.startsWith('to_')) {
+      moveCnt++; moveMap.set(item.act.id, act.slice(3));
+    }
+  }
+
+  const curBikeActs = state.db.activities.filter(isOutdoorBikeActivity);
+  const curBikeKm = curBikeActs.reduce((s, a) => s + (Number(a.km) || 0), 0);
+  const afterBikeActs = curBikeActs.filter(a => !delSet.has(a.id) && !moveMap.has(a.id));
+  const afterBikeKm = afterBikeActs.reduce((s, a) => s + (Number(a.km) || 0), 0);
+  const afterBikeEl = afterBikeActs.reduce((s, a) => s + (Number(a.elev) || 0), 0);
+
+  document.getElementById('giDupesPreviewKpis').innerHTML = `
+    <div class="kpi"><span class="kpi-label">Nájdené duplikáty / cudzie</span><span class="kpi-val" style="color:var(--red)">${all.length}</span><span class="kpi-sub">${exactDupes.length}× duplikát · ${strayBikes.length}× cudzie v Cyklo</span></div>
+    <div class="kpi"><span class="kpi-label">Akcia: Zmazať / Preradiť</span><span class="kpi-val">${delCnt} / ${moveCnt}</span><span class="kpi-sub">${rescueCnt}× zachráni mapu/°C do originálu</span></div>
+    <div class="kpi"><span class="kpi-label">🚴 Cyklo výjazdy (po oprave)</span><span class="kpi-val" style="color:var(--green)">${fmtInt(afterBikeActs.length)}</span><span class="kpi-sub">teraz ${fmtInt(curBikeActs.length)} (${afterBikeActs.length - curBikeActs.length})</span></div>
+    <div class="kpi"><span class="kpi-label">📏 Cyklo km (po oprave)</span><span class="kpi-val" style="color:var(--green)">${fmtNum(afterBikeKm, 2)}</span><span class="kpi-sub">teraz ${fmtNum(curBikeKm, 2)} km</span></div>
+    <div class="kpi"><span class="kpi-label">⛰️ Cyklo prevýšenie (po)</span><span class="kpi-val" style="color:var(--green)">${fmtInt(afterBikeEl)} m</span><span class="kpi-sub">${fmtNum(afterBikeEl / 1000, 3)} km</span></div>
+  `;
+
+  const tb = document.getElementById('giDupesToolbar');
+  const box = document.getElementById('giDupesTableBox');
+
+  tb.innerHTML = `
+    <span class="card-sub">Skontrolujte navrhované akcie (zelený odhad hore ukazuje výsledné Cyklo čísla po oprave).</span>
+    <div style="margin-left:auto; display:flex; gap:6px; flex-wrap:wrap;">
+      <button class="sm" onclick="bulkDupePreset('recommended')">✨ Odporúčané (${all.length})</button>
+      <button class="sm" onclick="bulkDupePreset('deleteAll')">🗑️ Zmazať všetky (${all.length})</button>
+      <button class="sm" onclick="bulkDupePreset('onlyExact')">🎯 Len presné duplikáty (${exactDupes.length})</button>
+      <button class="sm" onclick="bulkDupePreset('keepAll')">Ponechať všetky</button>
+    </div>`;
+
+  if (!all.length) {
+    box.innerHTML = '<div style="padding:22px; text-align:center; color:var(--green); font-weight:700;">✅ Databáza je čistá — žiadne zdvojené .FIT / .GPX záznamy ani cudzie Cyklo importy!</div>';
+  } else {
+    const shown = all.slice(0, 300);
+    let h = `<table><thead><tr>
+      <th>Dátum</th><th>Duplikát / Cudzí záznam</th><th>Pôvodný záznam (zostane)</th>
+      <th>Dôvod &amp; Záchrana dát</th><th>Akcia</th>
+    </tr></thead><tbody>`;
+    for (const item of shown) {
+      const a = item.act;
+      const o = item.orig;
+      const cA = CAT_META[a.category] || CAT_META.other;
+      const cO = o ? (CAT_META[o.category] || CAT_META.other) : null;
+      const curAct = giState.dupeActions.get(a.id) || 'keep';
+      const rescueHtml = item.rescue.length ? `<div style="margin-top:2px;">${item.rescue.map(r => `<span class="tag-mini" style="color:var(--green); border-color:rgba(34,197,94,0.4);">+${esc(r)}</span>`).join('')}</div>` : '';
+      h += `<tr>
+        <td style="white-space:nowrap;"><strong>${a.date}</strong><div class="muted" style="font-size:10px;">${esc(a.source || '—')}</div></td>
+        <td>
+          <span class="badge ${cA.cls}">${cA.icon} ${cA.label}</span> <strong>${esc(a.title)}</strong>
+          <div class="muted" style="font-size:11px;">${fmtNum(a.km,2)} km · ${fmtTime(a.sec)} · ${fmtInt(a.elev)} m${a.metrics?.avgHr ? ` · ❤️ ${a.metrics.avgHr}` : ''}${a.temp !== null && a.temp !== undefined ? ` · ${a.temp}°C` : ''}</div>
+        </td>
+        <td>
+          ${o ? `<span class="badge ${cO.cls}">${cO.icon} ${cO.label}</span> <strong>${esc(o.title)}</strong>
+          <div class="muted" style="font-size:11px;">${fmtNum(o.km,2)} km · ${fmtTime(o.sec)} · ${fmtInt(o.elev)} m${o.metrics?.avgHr ? ` · ❤️ ${o.metrics.avgHr}` : ''}</div>` : '<span class="muted">Nemá zhodný pár v tento deň</span>'}
+        </td>
+        <td style="font-size:11.5px;">${esc(item.reason)}${rescueHtml}</td>
+        <td>
+          <select style="font-size:11.5px; padding:4px 6px;" onchange="setDupeAction('${a.id}', this.value)">
+            <option value="delete" ${curAct==='delete'?'selected':''}>🗑️ Zmazať${item.rescue.length ? ' (+ zachrániť dáta)' : ''}</option>
+            <option value="to_run" ${curAct==='to_run'?'selected':''}>🏃 Preradiť → Beh</option>
+            <option value="to_hike" ${curAct==='to_hike'?'selected':''}>🥾 Preradiť → Turistika</option>
+            <option value="to_tennis" ${curAct==='to_tennis'?'selected':''}>🎾 Preradiť → Tenis</option>
+            <option value="to_ski" ${curAct==='to_ski'?'selected':''}>🎿 Preradiť → Lyžovanie</option>
+            <option value="to_other" ${curAct==='to_other'?'selected':''}>📌 Preradiť → Ostatné</option>
+            <option value="keep" ${curAct==='keep'?'selected':''}>⏭️ Ponechať bez zmeny</option>
+          </select>
+        </td>
+      </tr>`;
+    }
+    if (all.length > 300) {
+      h += `<tr><td colspan="5" class="muted" style="text-align:center;">Zobrazených prvých 300 z ${all.length} položiek — všetky označené akcie sa vykonajú naraz.</td></tr>`;
+    }
+    h += '</tbody></table>';
+    box.innerHTML = h;
+  }
+
+  const totalOps = delCnt + moveCnt;
+  const applyBtn = document.getElementById('giApplyBtn');
+  applyBtn.textContent = `🧹 Vykonať čistenie (${delCnt} zmazať, ${moveCnt} preradiť)`;
+  applyBtn.className = 'primary';
+  applyBtn.disabled = totalOps === 0;
+  applyBtn.onclick = applyGarminDupesCleanup;
+  document.getElementById('giApplySummary').innerHTML = totalOps > 0
+    ? `Zmaže <strong>${delCnt}</strong> duplikátov (so záchranou máp/teplôt do originálov) a preradí <strong>${moveCnt}</strong> záznamov. Výsledok Cyklo: <strong>${fmtInt(afterBikeActs.length)} jázd · ${fmtNum(afterBikeKm, 2)} km</strong>.`
+    : 'Žiadne zmeny na vykonanie.';
+}
+
+function setDupeAction(actId, val) {
+  giState.dupeActions.set(actId, val);
+  renderGarminDupesPanel(false);
+}
+
+function bulkDupePreset(preset) {
+  const { all } = findDuplicateAndStrayActivities();
+  for (const item of all) {
+    if (preset === 'recommended') giState.dupeActions.set(item.act.id, item.defaultAction);
+    else if (preset === 'deleteAll') giState.dupeActions.set(item.act.id, 'delete');
+    else if (preset === 'onlyExact') giState.dupeActions.set(item.act.id, item.kind === 'duplicate' ? 'delete' : 'keep');
+    else if (preset === 'keepAll') giState.dupeActions.set(item.act.id, 'keep');
+  }
+  renderGarminDupesPanel(false);
+}
+
+function applyGarminDupesCleanup() {
+  const { all } = findDuplicateAndStrayActivities();
+  const backupFirst = document.getElementById('giBackupBeforeApply')?.checked;
+  if (backupFirst && state.db.activities.length > 0) {
+    downloadBackupJson('bike.data.backup_pred_duplikatmi');
+  }
+
+  const toDelete = new Set();
+  let rescued = 0, moved = 0;
+  const setIfEmpty = (obj, k, v) => {
+    if ((obj[k] === null || obj[k] === undefined || obj[k] === '') && v !== null && v !== undefined && v !== '') {
+      obj[k] = v; return true;
+    }
+    return false;
+  };
+
+  for (const item of all) {
+    const actMode = giState.dupeActions.get(item.act.id) || 'keep';
+    if (actMode === 'delete') {
+      if (item.orig) {
+        const o = item.orig, d = item.act;
+        if (!o.metrics) o.metrics = {};
+        const dm = d.metrics || {};
+        let didRescue = false;
+        if (!o.track && d.track) { o.track = d.track; didRescue = true; }
+        if (!o.elevProfile && d.elevProfile) { o.elevProfile = d.elevProfile; didRescue = true; }
+        if (setIfEmpty(o.metrics, 'garminAvgTemp', dm.garminAvgTemp)) didRescue = true;
+        if (setIfEmpty(o.metrics, 'garminMinTemp', dm.garminMinTemp)) didRescue = true;
+        if (setIfEmpty(o.metrics, 'garminMaxTemp', dm.garminMaxTemp)) didRescue = true;
+        if (setIfEmpty(o.metrics, 'minElev', dm.minElev)) didRescue = true;
+        if (setIfEmpty(o.metrics, 'maxElev', dm.maxElev)) didRescue = true;
+        if (setIfEmpty(o.metrics, 'avgHr', dm.avgHr)) didRescue = true;
+        if (setIfEmpty(o.metrics, 'maxHr', dm.maxHr)) didRescue = true;
+        if (setIfEmpty(o.metrics, 'avgPower', dm.avgPower)) didRescue = true;
+        if (setIfEmpty(o.metrics, 'avgCadence', dm.avgCadence)) didRescue = true;
+        if (setIfEmpty(o.metrics, 'calories', dm.calories)) didRescue = true;
+        if (didRescue) rescued++;
+      }
+      toDelete.add(item.act.id);
+    } else if (actMode.startsWith('to_')) {
+      item.act.category = actMode.slice(3);
+      moved++;
+    }
+  }
+
+  if (toDelete.size > 0) {
+    state.db.activities = state.db.activities.filter(a => !toDelete.has(a.id));
+  }
+  giState.dupBannerDismissed = false;
+  hmState.trackCache.clear();
+  persistLocal(true);
+  renderYearChips();
+  populateStaticSelects();
+  renderCurrentView();
+  refreshBadPairingsBadge();
+  renderGarminDupesPanel(true);
+  showToast(`Hotovo: zmazaných ${toDelete.size} duplikátov (zachránené dáta pri ${rescued}), preradených ${moved}.`);
 }
 
 function renderGarminCleanupPanel(resetSelection = false) {
@@ -5220,7 +5612,23 @@ async function processBinaryOrGpxEntry(name, u8, outList) {
     const text = new TextDecoder('utf-8').decode(u8);
     const res = parseGpxText(text, 'bike');
     if (res.date) {
-      res.category = 'bike';
+      const typeMatch = text.match(/<type>([^<]+)<\/type>/i);
+      const rawType = typeMatch ? typeMatch[1].trim() : '';
+      const hintTxt = `${rawType} ${res.title || ''} ${name}`.toLowerCase();
+      if (rawType) {
+        res.garminType = rawType;
+        res.category = mapGarminActivityType(rawType, '');
+      } else if (/(beh|run|trail)/i.test(hintTxt)) {
+        res.category = 'run'; res.garminType = 'running';
+      } else if (/(turist|pešo|chôdz|walk|hike|prechádzk)/i.test(hintTxt)) {
+        res.category = 'hike'; res.garminType = 'hiking';
+      } else if (/(lyž|ski|skialp)/i.test(hintTxt)) {
+        res.category = 'ski'; res.garminType = 'resort_skiing_snowboarding_ws';
+      } else if (/(tenis|tennis)/i.test(hintTxt)) {
+        res.category = 'tennis'; res.garminType = 'tennis_v2';
+      } else {
+        res.category = 'bike'; res.garminType = ''; res.gpxUnknownCat = true;
+      }
       res.filename = name;
       outList.push(res);
     }
@@ -5308,15 +5716,18 @@ function runGarminMatching() {
     return true;
   };
 
-  // KOLO 0: Presné prepojenie cez už uložené garminId alebo presný UTC čas štartu (±10 min) — s kontrolou kompatibility športu
+  // KOLO 0: Presné prepojenie cez už uložené garminId alebo presný UTC čas štartu (±10 min)
+  // Pri Fáze 2 (.fit/.gpx) nekontrolujeme surový šport z Edge/GPX pri presnej zhode času štartu,
+  // pretože Edge zapisuje aj zimné túry ako sport=2 (cycling) a .gpx nemá tag športu.
   for (let idx = 0; idx < items.length; idx++) {
     const inc = items[idx];
+    const isRawFile = (inc.source === 'fit' || inc.source === 'gpx');
     let bestChron = null;
     let reason = '';
 
     if (inc.garminId && byGarminId.has(String(inc.garminId))) {
       const cand = byGarminId.get(String(inc.garminId));
-      if (!usedChronIds.has(cand.id) && isSportCompatible(cand.category, inc.category, inc.garminType)) {
+      if (!usedChronIds.has(cand.id) && (isRawFile || isSportCompatible(cand.category, inc.category, inc.garminType))) {
         bestChron = cand;
         reason = 'Garmin ID';
       }
@@ -5325,7 +5736,7 @@ function runGarminMatching() {
       let bestDt = Infinity;
       for (const a of acts) {
         if (usedChronIds.has(a.id) || !a.garminStartMs) continue;
-        if (!isSportCompatible(a.category, inc.category, inc.garminType)) continue;
+        if (!isRawFile && !isSportCompatible(a.category, inc.category, inc.garminType)) continue;
         const dt = Math.abs(a.garminStartMs - inc.startMs);
         if (dt <= 10 * 60 * 1000 && dt < bestDt) {
           bestDt = dt; bestChron = a;
@@ -5382,6 +5793,50 @@ function runGarminMatching() {
         ? (multi ? 'Dátum + rovnaký šport (viac aktivít)' : (exactCat ? 'Dátum + km' : `Dátum + kompatibilný šport (${pair.inc.garminType})`))
         : 'Odchýlka km / času (pauza / neúplný záznam?)';
       pairedRecords.push({ idx: pair.idx, chron: pair.chron, inc: pair.inc, kind, reason });
+    }
+  }
+
+  // KOLO 1B (Fáza 2 .FIT/.GPX): Krížové párovanie rovnakého dňa podľa telemetrie (km + čas / prevýšenie / tep / max n.m.)
+  // Zachytí túry a behy zaznamenané na Edge (sport=cycling) alebo cez .gpx bez tagu športu, aby nevytvárali duplikáty v Cyklo.
+  for (const [dateStr, idxList] of incByDate.entries()) {
+    const dayChrons = byDate.get(dateStr).filter(a => !usedChronIds.has(a.id));
+    if (!dayChrons.length) continue;
+    const rawIdxs = idxList.filter(idx => !usedIncIdx.has(idx) && (items[idx].source === 'fit' || items[idx].source === 'gpx'));
+    if (!rawIdxs.length) continue;
+
+    const fbCands = [];
+    for (const idx of rawIdxs) {
+      const inc = items[idx];
+      for (const chron of dayChrons) {
+        if (chron.category === 'indoor') continue;
+        const cKm = Number(chron.km) || 0, iKm = Number(inc.km) || 0;
+        const cSec = Number(chron.sec) || 0, iSec = Number(inc.sec) || 0;
+        const cEl = Number(chron.elev) || 0, iEl = Number(inc.elev) || 0;
+        const cHr = Number(chron.metrics?.avgHr) || 0, iHr = Number(inc.avgHr) || 0;
+        const cMaxE = Number(chron.metrics?.maxElev) || 0, iMaxE = Number(inc.maxElev) || 0;
+
+        const kmOk = cKm > 0.5 && iKm > 0.5 && Math.abs(cKm - iKm) <= Math.max(2.0, cKm * 0.22);
+        const secOk = cSec > 120 && iSec > 120 && Math.abs(cSec - iSec) <= Math.max(900, cSec * 0.25);
+        const elOk = cEl > 20 && iEl > 20 && Math.abs(cEl - iEl) <= Math.max(40, cEl * 0.22);
+        const hrOk = cHr > 50 && iHr > 50 && Math.abs(cHr - iHr) <= 4;
+        const maxEOk = cMaxE > 100 && iMaxE > 100 && Math.abs(cMaxE - iMaxE) <= 25;
+
+        const matchedSignals = (kmOk ? 1 : 0) + (secOk ? 1 : 0) + (elOk ? 1 : 0) + (hrOk ? 1 : 0) + (maxEOk ? 1 : 0);
+        if (matchedSignals >= 2 && (kmOk || (hrOk && maxEOk))) {
+          const score = Math.abs(cKm - iKm) + Math.abs(cSec - iSec) / 360 - matchedSignals * 5;
+          fbCands.push({ idx, chron, inc, score });
+        }
+      }
+    }
+    fbCands.sort((a, b) => a.score - b.score);
+    for (const pair of fbCands) {
+      if (usedIncIdx.has(pair.idx) || usedChronIds.has(pair.chron.id)) continue;
+      usedIncIdx.add(pair.idx);
+      usedChronIds.add(pair.chron.id);
+      pairedRecords.push({
+        idx: pair.idx, chron: pair.chron, inc: pair.inc,
+        kind: 'exact', reason: 'Dátum + telemetria (.FIT/.GPX)'
+      });
     }
   }
 
