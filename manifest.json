@@ -1,0 +1,26 @@
+{
+  "name": "BikeMAP — Cyklistická a outdoorová kronika",
+  "short_name": "BikeMAP",
+  "description": "Osobná cyklistická, outdoorová a multi-sport kronika s Garmin importom a heatmapou trás.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f1419",
+  "theme_color": "#0f1419",
+  "icons": [
+    {
+      "src": "./favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
