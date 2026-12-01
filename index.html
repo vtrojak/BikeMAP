@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BikeMAP v0.7.1 — Digitálna cyklistická a outdoorová kronika</title>
+  <title>BikeMAP v0.8 — Digitálna cyklistická a outdoorová kronika</title>
   <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png" />
   <link rel="shortcut icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" sizes="512x512" href="./favicon.png" />
@@ -248,6 +248,7 @@
     }
     .cat-bike { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
     .cat-hike { background: rgba(34, 197, 94, 0.16); color: #22c55e; }
+    .cat-walk { background: rgba(20, 184, 166, 0.18); color: #2dd4bf; }
     .cat-run { background: rgba(249, 115, 22, 0.16); color: #fb923c; }
     .cat-indoor { background: rgba(236, 72, 153, 0.16); color: #f472b6; }
     .cat-tennis { background: rgba(132, 204, 22, 0.18); color: #a3e635; }
@@ -256,6 +257,7 @@
     .cat-service { background: rgba(234, 179, 8, 0.18); color: #eab308; }
     [data-theme="light"] .cat-bike { color: #0369a1; }
     [data-theme="light"] .cat-hike { color: #15803d; }
+    [data-theme="light"] .cat-walk { color: #0f766e; }
     [data-theme="light"] .cat-run { color: #c2410c; }
     [data-theme="light"] .cat-indoor { color: #be185d; }
     [data-theme="light"] .cat-tennis { color: #4d7c0f; }
@@ -544,6 +546,28 @@
       background: rgba(15, 20, 25, 0.72) !important; color: #94a3b8 !important; font-size: 10px !important;
     }
     .leaflet-control-attribution a { color: #38bdf8 !important; }
+
+    /* v0.8 Clickable KPI Tile (Zobrazené trasy) */
+    .kpi.clickable {
+      cursor: pointer; position: relative;
+      border-color: rgba(56, 189, 248, 0.45);
+      transition: transform 0.14s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .kpi.clickable:hover {
+      border-color: var(--accent);
+      background: var(--bg-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.18);
+    }
+    .kpi-cta {
+      display: inline-flex; align-items: center; gap: 4px;
+      color: var(--accent); font-weight: 700; font-size: 11px; margin-top: 2px;
+    }
+    .inline-cat-select {
+      font-size: 11.5px; padding: 3px 6px; border-radius: 6px;
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -556,7 +580,7 @@
     <img src="./favicon.png" alt="BikeMAP" class="brand-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
     <span style="display:none; font-size:20px;">🚴</span>
     <span>BikeMAP</span>
-    <span class="brand-badge">v0.7.1</span>
+    <span class="brand-badge">v0.8</span>
   </div>
   <div class="topbar-actions">
     <span id="syncPill" class="sync-pill empty"><span class="dot"></span><span id="syncText">Bez dát</span></span>
@@ -802,6 +826,7 @@
     <div class="subtabs">
       <button class="subtab active" data-esub="multisport" onclick="switchExtrasSub('multisport')">🌐 Všetky športy</button>
       <button class="subtab" data-esub="hike" onclick="switchExtrasSub('hike')">🥾 Turistika</button>
+      <button class="subtab" data-esub="walk" onclick="switchExtrasSub('walk')">🚶 Chôdza</button>
       <button class="subtab" data-esub="run" onclick="switchExtrasSub('run')">🏃 Beh</button>
       <button class="subtab" data-esub="indoor" onclick="switchExtrasSub('indoor')">🔥 Indoor</button>
       <button class="subtab" data-esub="tennis" onclick="switchExtrasSub('tennis')">🎾 Tenis</button>
@@ -818,7 +843,7 @@
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
           <div>
             <h3 class="card-title">🌐 Celkový prehľad všetkých športov (Multi-sport)</h3>
-            <div class="card-sub">Kompletný pohyb na jednom mieste (Cyklo, Turistika, Beh, Indoor, Tenis, Lyžovanie, Fitness) · cyklo-karty 1 – 6 zostávajú 100 % čisté</div>
+            <div class="card-sub">Kompletný pohyb na jednom mieste (Cyklo, Turistika, Chôdza, Beh, Indoor, Tenis, Lyžovanie, Fitness) · cyklo-karty 1 – 6 zostávajú 100 % čisté</div>
           </div>
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
             <strong>Obdobie:</strong>
@@ -970,8 +995,9 @@
             <select id="qCat" onchange="renderSearch()">
               <option value="all">Všetky kategórie</option>
               <option value="bike">Cyklistika (Bike)</option>
-              <option value="hike">Turistika</option>
-              <option value="run">Beh</option>
+              <option value="hike">🥾 Turistika</option>
+              <option value="walk">🚶 Chôdza</option>
+              <option value="run">🏃 Beh</option>
               <option value="indoor">Indoor / Trenažér</option>
               <option value="tennis">🎾 Tenis</option>
               <option value="ski">🎿 Lyžovanie</option>
@@ -1028,7 +1054,7 @@
           <input id="hmSearchInput" type="text" placeholder="Filter trasy (napr. Polom, Lysá...)" style="font-size:12px; padding:4px 9px; width:210px;" oninput="onHeatmapFilterChange()" />
           <button class="sm" onclick="setHmCatPreset('all')">Všetky</button>
           <button class="sm" onclick="setHmCatPreset('bike')">Len Cyklo</button>
-          <button class="sm" onclick="setHmCatPreset('outdoor')">Cyklo + Turistika</button>
+          <button class="sm" onclick="setHmCatPreset('outdoor')">Cyklo + Pešo</button>
         </div>
       </div>
 
@@ -1133,6 +1159,7 @@
           <select id="actCat" onchange="onModalCatChange()">
             <option value="bike">🚴 Cyklistika (hlavná DB)</option>
             <option value="hike">🥾 Turistika</option>
+            <option value="walk">🚶 Chôdza</option>
             <option value="run">🏃 Beh</option>
             <option value="indoor">🔥 Indoor / Trenažér</option>
             <option value="tennis">🎾 Tenis</option>
@@ -1363,6 +1390,43 @@
   </div>
 </div>
 
+<!-- HEATMAP DISPLAYED ROUTES DETAIL & EDIT MODAL (v0.8) -->
+<div id="hmRoutesModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('hmRoutesModal')">
+  <div class="modal wide">
+    <div class="modal-head">
+      <div>
+        <h3 id="hmRoutesModalTitle" style="margin:0;">🗺️ Zobrazené trasy na mape</h3>
+        <div class="card-sub" id="hmRoutesModalSub">Detailný zoznam aktuálne vyfiltrovaných trás s možnosťou rýchlej zmeny športu alebo úpravy</div>
+      </div>
+      <button class="sm" onclick="closeModal('hmRoutesModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px;">
+        <input id="hmModalSearch" type="text" placeholder="Hľadať v zobrazených trasách..." style="flex:1; min-width:200px;" oninput="renderHeatmapRoutesModal(true)" />
+        <label style="font-size:12px; display:inline-flex; align-items:center; gap:5px; color:var(--text-muted);">
+          Zoradiť:
+          <select id="hmModalSort" style="font-size:12px; padding:5px 8px;" onchange="renderHeatmapRoutesModal(true)">
+            <option value="dateDesc">Dátum (najnovšie)</option>
+            <option value="dateAsc">Dátum (najstaršie)</option>
+            <option value="kmDesc">Vzdialenosť (najdlhšie)</option>
+            <option value="elevDesc">Prevýšenie (najvyššie)</option>
+            <option value="secDesc">Čas (najdlhšie)</option>
+          </select>
+        </label>
+        <span id="hmModalCountInfo" class="card-sub" style="font-family:var(--mono);"></span>
+      </div>
+      <div class="triage-table-box" style="max-height:58vh;" id="hmRoutesModalBody"></div>
+    </div>
+    <div class="modal-foot">
+      <div id="hmRoutesModalFooterInfo" class="card-sub">Kategóriu môžete zmeniť priamo v riadku alebo kliknúť na ✏️ Upraviť pre plný detail.</div>
+      <div style="display:flex; gap:8px;">
+        <button id="hmModalLoadMoreBtn" class="sm" style="display:none;" onclick="loadMoreHeatmapModalRows()">Zobraziť ďalšie</button>
+        <button class="primary" onclick="closeModal('hmRoutesModal')">Zavrieť</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 /* ============================================================================
    1. CONSTANTS, DEFAULT SCHEMA & STATE
@@ -1377,6 +1441,7 @@ const WEEKDAYS     = ['Ne','Po','Ut','St','Št','Pi','So'];
 const CAT_META = {
   bike:    { label: 'Cyklo',     icon: '🚴', cls: 'cat-bike',    color: '#38bdf8' },
   hike:    { label: 'Turistika', icon: '🥾', cls: 'cat-hike',    color: '#22c55e' },
+  walk:    { label: 'Chôdza',    icon: '🚶', cls: 'cat-walk',    color: '#14b8a6' },
   run:     { label: 'Beh',       icon: '🏃', cls: 'cat-run',     color: '#f97316' },
   indoor:  { label: 'Indoor',    icon: '🔥', cls: 'cat-indoor',  color: '#ec4899' },
   tennis:  { label: 'Tenis',     icon: '🎾', cls: 'cat-tennis',  color: '#84cc16' },
@@ -1384,7 +1449,7 @@ const CAT_META = {
   other:   { label: 'Ostatné',   icon: '📌', cls: 'cat-other',   color: '#a855f7' },
   service: { label: 'Servis',    icon: '🔧', cls: 'cat-service', color: '#eab308' }
 };
-const SPORT_ORDER = ['bike', 'hike', 'tennis', 'indoor', 'ski', 'run', 'other'];
+const SPORT_ORDER = ['bike', 'hike', 'walk', 'tennis', 'indoor', 'ski', 'run', 'other'];
 
 const YEAR_PALETTE = [
   '#94a3b8','#64748b','#06b6d4','#0ea5e9','#3b82f6','#6366f1','#8b5cf6','#a855f7',
@@ -1398,7 +1463,7 @@ const MONTH_PALETTE = [
 
 function createEmptyDb() {
   return {
-    meta: { version: '0.7.1', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
+    meta: { version: '0.8', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
     catalogs: {
       bikes: [
         { id: 'comp1998',  name: 'Comp 1998',              type: 'mtb',    year: 1998, color: '#94a3b8' },
@@ -1596,7 +1661,7 @@ function refreshDbSizeEstimate() {
 
 function persistLocal(incrementDirty = false) {
   if (incrementDirty) state.dirtyCount++;
-  state.db.meta.version = '0.7.1';
+  state.db.meta.version = '0.8';
   state.db.meta.updatedAt = new Date().toISOString();
   try { localStorage.setItem(LS_DIRTY_KEY, String(state.dirtyCount)); } catch (e) {}
   refreshDbSizeEstimate();
@@ -2317,7 +2382,7 @@ function renderDiary() {
 
   const cats = [
     { id: 'all', label: 'Všetko' }, { id: 'bike', label: '🚴 Cyklo' },
-    { id: 'hike', label: '🥾 Turistika' }, { id: 'run', label: '🏃 Beh' },
+    { id: 'hike', label: '🥾 Turistika' }, { id: 'walk', label: '🚶 Chôdza' }, { id: 'run', label: '🏃 Beh' },
     { id: 'indoor', label: '🔥 Indoor' }, { id: 'tennis', label: '🎾 Tenis' },
     { id: 'ski', label: '🎿 Lyže' }, { id: 'other', label: '📌 Ostatné' }
   ];
@@ -2340,6 +2405,7 @@ function renderDiary() {
   const mActsAll = yearActs.filter(a => parseDateParts(a.date).m === state.diaryMonth);
   const mBike = mActsAll.filter(a => a.category === 'bike');
   const mHike = mActsAll.filter(a => a.category === 'hike');
+  const mWalk = mActsAll.filter(a => a.category === 'walk');
   const mRun  = mActsAll.filter(a => a.category === 'run');
   const mInd  = mActsAll.filter(a => a.category === 'indoor');
   const mTen  = mActsAll.filter(a => a.category === 'tennis');
@@ -2355,6 +2421,7 @@ function renderDiary() {
   let extraStrip = '';
   const extraParts = [];
   if (mHike.length) extraParts.push(`🥾 Turistika: <strong>${mHike.length}x</strong> (${fmtNum(mHike.reduce((s,a)=>s+(Number(a.km)||0),0),1)} km)`);
+  if (mWalk.length) extraParts.push(`🚶 Chôdza: <strong>${mWalk.length}x</strong> (${fmtNum(mWalk.reduce((s,a)=>s+(Number(a.km)||0),0),1)} km)`);
   if (mRun.length)  extraParts.push(`🏃 Beh: <strong>${mRun.length}x</strong> (${fmtNum(mRun.reduce((s,a)=>s+(Number(a.km)||0),0),1)} km)`);
   if (mInd.length)  extraParts.push(`🔥 Indoor: <strong>${mInd.length}x</strong> (${fmtTime(mInd.reduce((s,a)=>s+(Number(a.sec)||0),0))})`);
   if (mTen.length)  extraParts.push(`🎾 Tenis: <strong>${mTen.length}x</strong> (${fmtTime(mTen.reduce((s,a)=>s+(Number(a.sec)||0),0))})`);
@@ -2888,7 +2955,7 @@ function applySmartReclassify() {
 function switchExtrasSub(sub) {
   state.extrasSub = sub;
   document.querySelectorAll('#view-extras .subtab').forEach(b => b.classList.toggle('active', b.dataset.esub === sub));
-  const isSport = ['hike', 'run', 'indoor', 'tennis', 'ski', 'other'].includes(sub);
+  const isSport = ['hike', 'walk', 'run', 'indoor', 'tennis', 'ski', 'other'].includes(sub);
   document.getElementById('extras-multisport').style.display = sub === 'multisport' ? 'block' : 'none';
   document.getElementById('extras-sport').style.display  = isSport ? 'block' : 'none';
   document.getElementById('extras-garage').style.display = sub === 'garage' ? 'block' : 'none';
@@ -2899,7 +2966,7 @@ function switchExtrasSub(sub) {
 function renderExtras() {
   renderReclassBanner();
   if (state.extrasSub === 'multisport') renderMultiSport();
-  else if (['hike', 'run', 'indoor', 'tennis', 'ski', 'other'].includes(state.extrasSub)) renderExtrasSport();
+  else if (['hike', 'walk', 'run', 'indoor', 'tennis', 'ski', 'other'].includes(state.extrasSub)) renderExtrasSport();
   else if (state.extrasSub === 'garage') renderGarage();
   else if (state.extrasSub === 'search') renderSearch();
 }
@@ -3211,6 +3278,10 @@ function renderExtrasSport() {
     let extraKpi = `<div class="kpi"><span class="kpi-label">Priem. teplota</span><span class="kpi-val">${temps.length ? fmtNum(temps.reduce((s,v)=>s+v,0)/temps.length, 1)+' °C' : '—'}</span><span class="kpi-sub">z ${temps.length} záznamov</span></div>`;
     if (cat === 'run') {
       extraKpi = `<div class="kpi"><span class="kpi-label">Priemerné tempo</span><span class="kpi-val">${fmtPace(totSec, totKm)}</span><span class="kpi-sub">vážený priemer</span></div>`;
+    } else if (cat === 'walk') {
+      const totSteps = filtered.reduce((s, a) => s + (Number(a.metrics?.steps) || 0), 0);
+      const walkSub = totSteps > 0 ? `${fmtInt(totSteps)} krokov spolu` : (temps.length ? `priem. ${fmtNum(temps.reduce((s,v)=>s+v,0)/temps.length, 1)} °C` : 'vážený priemer');
+      extraKpi = `<div class="kpi"><span class="kpi-label">Priemerné tempo</span><span class="kpi-val">${fmtPace(totSec, totKm)}</span><span class="kpi-sub">${walkSub}</span></div>`;
     } else if (cat === 'indoor') {
       extraKpi = `<div class="kpi"><span class="kpi-label">Priemerný výkon</span><span class="kpi-val">${powers.length ? fmtInt(powers.reduce((s,v)=>s+v,0)/powers.length)+' W' : '—'}</span><span class="kpi-sub">z ${powers.length} tréningov s W</span></div>`;
     }
@@ -3297,10 +3368,10 @@ function renderExtrasSport() {
     }
     tbl += '</tbody></table>';
   } else {
-    tbl = `<table><thead><tr><th>Dátum</th><th>Aktivita</th><th class="num">km</th><th class="num">Čas</th><th class="num">m</th><th class="num">${cat === 'indoor' ? 'Výkon (W)' : cat === 'run' ? 'Tempo' : 'Teplota'}</th><th>Akcia</th></tr></thead><tbody>`;
+    tbl = `<table><thead><tr><th>Dátum</th><th>Aktivita</th><th class="num">km</th><th class="num">Čas</th><th class="num">m</th><th class="num">${cat === 'indoor' ? 'Výkon (W)' : (cat === 'run' || cat === 'walk') ? 'Tempo' : 'Teplota'}</th><th>Akcia</th></tr></thead><tbody>`;
     for (const a of filtered) {
       const col6 = cat === 'indoor' ? (a.metrics?.avgPower ? a.metrics.avgPower + ' W' : '—')
-        : cat === 'run' ? fmtPace(a.sec, a.km)
+        : (cat === 'run' || cat === 'walk') ? fmtPace(a.sec, a.km)
         : (a.temp !== null && a.temp !== undefined && a.temp !== '' ? a.temp + '°C' : '—');
       tbl += `<tr>
         <td style="white-space:nowrap;">${a.date}</td>
@@ -3804,6 +3875,7 @@ function saveActivityFromModal() {
   closeModal('activityModal');
   renderYearChips();
   renderCurrentView();
+  if (document.getElementById('hmRoutesModal')?.classList.contains('open')) renderHeatmapRoutesModal(false);
   showToast('Aktivita uložená');
 }
 
@@ -3814,6 +3886,7 @@ function deleteCurrentActivity() {
   persistLocal(true);
   closeModal('activityModal');
   renderCurrentView();
+  if (document.getElementById('hmRoutesModal')?.classList.contains('open')) renderHeatmapRoutesModal(false);
   showToast('Aktivita zmazaná');
 }
 
@@ -3920,7 +3993,7 @@ function parseGpxText(xmlText, categoryHint = 'bike') {
     };
   }).filter(p => !isNaN(p.lat) && !isNaN(p.lon));
 
-  const minMoveSpeed = (categoryHint === 'hike') ? 0.35 : (categoryHint === 'run' ? 0.8 : 1.0);
+  const minMoveSpeed = (categoryHint === 'hike' || categoryHint === 'walk') ? 0.35 : (categoryHint === 'run' ? 0.8 : 1.0);
   let totalDistM = 0, movingSec = 0, maxSpdKmh = 0;
   let hrSum = 0, hrCnt = 0, maxHr = 0;
   let tempSum = 0, tempCnt = 0, minTemp = Infinity, maxTemp = -Infinity;
@@ -4439,7 +4512,8 @@ function classifyGarminType(garminType, sportType = '') {
   if (t.includes('tennis')) return 'tennis';
   if (t.includes('skiing') || t.includes('snowboard') || t.includes('skialp')) return 'ski';
   if (t.includes('running')) return 'run';
-  if (t.includes('hiking') || t.includes('walking') || t.includes('mountaineering') || t.includes('steps')) return 'hike';
+  if (t.includes('walking') || t.includes('steps') || t === 'walk') return 'walk';
+  if (t.includes('hiking') || t.includes('mountaineering') || t === 'hike') return 'hike';
   if (t.includes('indoor_cardio') || t.includes('strength') || t.includes('fitness') || t.includes('yoga') || t.includes('hiit') || t.includes('elliptical') || t.includes('breathwork') || t.includes('swim')) return 'strict_other';
   return 'other';
 }
@@ -4456,9 +4530,10 @@ function isSportCompatible(chronCat, incCat, incGarminType = '') {
   if (chronCat === 'indoor') return gk === 'indoor';
   if (chronCat === 'tennis') return gk === 'tennis';
   if (chronCat === 'ski') return gk === 'ski';
-  if (chronCat === 'hike') return gk === 'hike' || gk === 'run';
-  if (chronCat === 'run') return gk === 'run' || gk === 'hike';
-  if (chronCat === 'other') return gk === 'other' || gk === 'strict_other' || gk === 'hike' || gk === 'run' || gk === 'ski';
+  if (chronCat === 'hike') return gk === 'hike' || gk === 'walk' || gk === 'run';
+  if (chronCat === 'walk') return gk === 'walk' || gk === 'hike' || gk === 'run';
+  if (chronCat === 'run') return gk === 'run' || gk === 'hike' || gk === 'walk';
+  if (chronCat === 'other') return gk === 'other' || gk === 'strict_other' || gk === 'hike' || gk === 'walk' || gk === 'run' || gk === 'ski';
   return true;
 }
 
@@ -4485,7 +4560,7 @@ function mapFitSport(sport, subSport) {
     return { category: 'bike', garminType: 'cycling' };
   }
   if (sport === 17) return { category: 'hike',   garminType: 'hiking' };
-  if (sport === 11) return { category: 'hike',   garminType: 'walking' };
+  if (sport === 11) return { category: 'walk',   garminType: 'walking' };
   if (sport === 1)  return { category: 'run',    garminType: 'running' };
   if (sport === 39) return { category: 'tennis', garminType: 'tennis_v2' };
   if (sport === 12) return { category: 'ski',    garminType: 'cross_country_skiing_ws' };
@@ -4993,7 +5068,9 @@ function findDuplicateAndStrayActivities() {
       : `Garmin import (${a.source || 'garmin'}) v Cyklo mimo pôvodnej Excel kroniky`;
     if (/\b(beh|run|trail)\b/i.test(titleLow)) {
       suggested = 'to_run'; reason = 'Beh importovaný z Garminu ako Cyklo';
-    } else if (/(turist|pešo|chôdz|prechádzk|walk|hike)/i.test(titleLow) || (avgSpd > 0 && avgSpd < 8.5 && (Number(a.km) || 0) < 25)) {
+    } else if (/(chôdz|prechádzk|walk)/i.test(titleLow)) {
+      suggested = 'to_walk'; reason = 'Chôdza importovaná ako Cyklo';
+    } else if (/(turist|pešo|hike)/i.test(titleLow) || (avgSpd > 0 && avgSpd < 8.5 && (Number(a.km) || 0) < 25)) {
       suggested = 'to_hike'; reason = `Nízka rýchlosť (${fmtNum(avgSpd,1)} km/h) — pravdepodobne turistika/chôdza`;
     } else if (/(lyž|ski|skialp)/i.test(titleLow)) {
       suggested = 'to_ski'; reason = 'Lyžovanie importované ako Cyklo';
@@ -5221,6 +5298,7 @@ function renderGarminDupesPanel(resetActions = false) {
             <option value="delete" ${curAct==='delete'?'selected':''}>🗑️ Zmazať${item.rescue.length ? ' (+ zachrániť dáta)' : ''}</option>
             <option value="to_run" ${curAct==='to_run'?'selected':''}>🏃 Preradiť → Beh</option>
             <option value="to_hike" ${curAct==='to_hike'?'selected':''}>🥾 Preradiť → Turistika</option>
+            <option value="to_walk" ${curAct==='to_walk'?'selected':''}>🚶 Preradiť → Chôdza</option>
             <option value="to_tennis" ${curAct==='to_tennis'?'selected':''}>🎾 Preradiť → Tenis</option>
             <option value="to_ski" ${curAct==='to_ski'?'selected':''}>🎿 Preradiť → Lyžovanie</option>
             <option value="to_other" ${curAct==='to_other'?'selected':''}>📌 Preradiť → Ostatné</option>
@@ -5624,7 +5702,9 @@ async function processBinaryOrGpxEntry(name, u8, outList) {
         res.category = mapGarminActivityType(rawType, '');
       } else if (/\b(beh|run|trail)\b/i.test(hintTxt)) {
         res.category = 'run'; res.garminType = 'running';
-      } else if (/(turist|pešo|chôdz|walk|hike|prechádzk)/i.test(hintTxt)) {
+      } else if (/(chôdz|walk|prechádzk)/i.test(hintTxt)) {
+        res.category = 'walk'; res.garminType = 'walking';
+      } else if (/(turist|pešo|hike)/i.test(hintTxt)) {
         res.category = 'hike'; res.garminType = 'hiking';
       } else if (/(lyž|ski|skialp)/i.test(hintTxt)) {
         res.category = 'ski'; res.garminType = 'resort_skiing_snowboarding_ws';
@@ -6006,11 +6086,13 @@ function quickSelectNewPreset(preset) {
   for (const n of giState.newItems) {
     if (preset === 'tennis' && n.inc.category === 'tennis') { n.selected = true; cnt++; }
     else if (preset === 'ski' && n.inc.category === 'ski') { n.selected = true; cnt++; }
-    else if (preset === 'walk4' && n.inc.category === 'hike' && (Number(n.inc.km) || 0) >= 4) { n.selected = true; cnt++; }
+    else if (preset === 'walk' && n.inc.category === 'walk') { n.selected = true; cnt++; }
+    else if (preset === 'walk4' && (n.inc.category === 'hike' || n.inc.category === 'walk') && (Number(n.inc.km) || 0) >= 4) { n.selected = true; cnt++; }
   }
   if (preset === 'tennis') giState.newFilterCat = 'tennis';
   else if (preset === 'ski') giState.newFilterCat = 'ski';
-  else if (preset === 'walk4') { giState.newFilterCat = 'hike'; giState.newFilterMinKm = 4; }
+  else if (preset === 'walk') giState.newFilterCat = 'walk';
+  else if (preset === 'walk4') { giState.newFilterCat = 'all'; giState.newFilterMinKm = 4; }
   updateGarminApplyFooter();
   renderGarminTriageBody();
   showToast(`Označených ${cnt} nových aktivít na import`);
@@ -6086,12 +6168,14 @@ function renderGarminTriageBody() {
     const filtered = getFilteredNewItems();
     const cntNewTennis = giState.newItems.filter(n => n.inc.category === 'tennis').length;
     const cntNewSki = giState.newItems.filter(n => n.inc.category === 'ski').length;
-    const cntNewWalk4 = giState.newItems.filter(n => n.inc.category === 'hike' && (Number(n.inc.km) || 0) >= 4).length;
+    const cntNewWalk = giState.newItems.filter(n => n.inc.category === 'walk').length;
+    const cntNewWalk4 = giState.newItems.filter(n => (n.inc.category === 'hike' || n.inc.category === 'walk') && (Number(n.inc.km) || 0) >= 4).length;
     tb.innerHTML = `
       <select style="font-size:12px; padding:4px 8px;" onchange="giState.newFilterCat=this.value;renderGarminTriageBody();">
         <option value="all" ${giState.newFilterCat==='all'?'selected':''}>Všetky športy</option>
         <option value="bike" ${giState.newFilterCat==='bike'?'selected':''}>🚴 Bike</option>
-        <option value="hike" ${giState.newFilterCat==='hike'?'selected':''}>🥾 Turistika / Chôdza</option>
+        <option value="hike" ${giState.newFilterCat==='hike'?'selected':''}>🥾 Turistika</option>
+        <option value="walk" ${giState.newFilterCat==='walk'?'selected':''}>🚶 Chôdza (${cntNewWalk})</option>
         <option value="indoor" ${giState.newFilterCat==='indoor'?'selected':''}>🔥 Indoor</option>
         <option value="tennis" ${giState.newFilterCat==='tennis'?'selected':''}>🎾 Tenis (${cntNewTennis})</option>
         <option value="ski" ${giState.newFilterCat==='ski'?'selected':''}>🎿 Lyžovanie (${cntNewSki})</option>
@@ -6109,7 +6193,8 @@ function renderGarminTriageBody() {
       <div style="margin-left:auto; display:flex; gap:6px; flex-wrap:wrap;">
         ${cntNewTennis ? `<button class="sm" onclick="quickSelectNewPreset('tennis')">🎾 Všetok tenis (${cntNewTennis})</button>` : ''}
         ${cntNewSki ? `<button class="sm" onclick="quickSelectNewPreset('ski')">🎿 Lyžovanie (${cntNewSki})</button>` : ''}
-        ${cntNewWalk4 ? `<button class="sm" onclick="quickSelectNewPreset('walk4')">🥾 Túry 4+ km (${cntNewWalk4})</button>` : ''}
+        ${cntNewWalk ? `<button class="sm" onclick="quickSelectNewPreset('walk')">🚶 Všetka chôdza (${cntNewWalk})</button>` : ''}
+        ${cntNewWalk4 ? `<button class="sm" onclick="quickSelectNewPreset('walk4')">🥾 Pešo 4+ km (${cntNewWalk4})</button>` : ''}
         <button class="sm" onclick="bulkSelectFilteredNew(true)">✅ Zaškrtnúť zobrazené</button>
         <button class="sm" onclick="bulkSelectFilteredNew(false)">Zrušiť výber</button>
       </div>`;
@@ -6381,7 +6466,8 @@ const hmState = {
   style: 'fire',
   years: new Set(),
   months: new Set([1,2,3,4,5,6,7,8,9,10,11,12]),
-  cats: new Set(['bike', 'hike', 'run', 'ski', 'tennis', 'other']),
+  cats: new Set(['bike', 'hike', 'walk', 'run', 'ski', 'tennis', 'other']),
+  modalLimit: 150,
   initializedFilters: false,
   filteredActs: [],
   highlightId: null,
@@ -6436,7 +6522,7 @@ function resetHeatmapFilterDefaults() {
   const yrs = getAllTrackYears();
   hmState.years = new Set(yrs);
   hmState.months = new Set([1,2,3,4,5,6,7,8,9,10,11,12]);
-  hmState.cats = new Set(['bike', 'hike', 'run', 'ski', 'tennis', 'other']);
+  hmState.cats = new Set(['bike', 'hike', 'walk', 'run', 'ski', 'tennis', 'other']);
   hmState.initializedFilters = yrs.length > 0;
   hmState.highlightId = null;
   hmState.firstFitDone = false;
@@ -6698,7 +6784,7 @@ function renderHeatmapFilterControls() {
   for (const a of allWithTrack) catCounts[a.category] = (catCounts[a.category] || 0) + 1;
   document.getElementById('hmCatChips').innerHTML = SPORT_ORDER.map(cat => {
     const cnt = catCounts[cat] || 0;
-    if (cnt === 0 && !['bike', 'hike', 'tennis', 'ski'].includes(cat)) return '';
+    if (cnt === 0 && !['bike', 'hike', 'walk', 'run', 'tennis', 'ski'].includes(cat)) return '';
     const cm = CAT_META[cat];
     const act = hmState.cats.has(cat);
     return `<span class="hm-chip ${act ? 'active' : ''}" style="${act ? `background:${cm.color}; color:#0b1117;` : ''}" onclick="toggleHmCat('${cat}')">
@@ -6784,7 +6870,12 @@ function updateHeatmapDataAndDraw() {
   const activeY = [...new Set(hmState.filteredActs.map(a => parseDateParts(a.date).y))].sort((a, b) => a - b);
 
   document.getElementById('hmKpis').innerHTML = `
-    <div class="kpi"><span class="kpi-label">🗺️ Zobrazené trasy</span><span class="kpi-val">${fmtInt(hmState.filteredActs.length)}</span><span class="kpi-sub">z ${fmtInt(allWithTrack.length)} s GPS stopou</span></div>
+    <div class="kpi clickable" onclick="openHeatmapRoutesModal()" title="Kliknite pre zobrazenie detailného zoznamu týchto trás s možnosťou ich úpravy">
+      <span class="kpi-label">🗺️ Zobrazené trasy</span>
+      <span class="kpi-val">${fmtInt(hmState.filteredActs.length)}</span>
+      <span class="kpi-sub">z ${fmtInt(allWithTrack.length)} s GPS stopou</span>
+      <span class="kpi-cta">📋 Zobraziť &amp; upraviť ↗</span>
+    </div>
     <div class="kpi"><span class="kpi-label">📏 Vzdialenosť na mape</span><span class="kpi-val">${fmtNum(totKm, 1)}</span><span class="kpi-sub">km</span></div>
     <div class="kpi"><span class="kpi-label">⛰️ Prevýšenie na mape</span><span class="kpi-val">${fmtInt(totElev)}</span><span class="kpi-sub">m (${fmtNum(totElev / 1000, 1)} km)</span></div>
     <div class="kpi"><span class="kpi-label">⏱️ Čas na mape</span><span class="kpi-val">${fmtNum(totSec / 3600, 1)} h</span><span class="kpi-sub">${fmtTime(totSec)}</span></div>
@@ -6824,7 +6915,7 @@ function toggleHmCat(cat) {
 function setHmCatPreset(preset) {
   if (preset === 'all') hmState.cats = new Set(SPORT_ORDER);
   else if (preset === 'bike') hmState.cats = new Set(['bike']);
-  else if (preset === 'outdoor') hmState.cats = new Set(['bike', 'hike']);
+  else if (preset === 'outdoor') hmState.cats = new Set(['bike', 'hike', 'walk']);
   renderHeatmapFilterControls();
   updateHeatmapDataAndDraw();
 }
@@ -7038,6 +7129,149 @@ function focusActivityOnHeatmap(actId) {
       hmState.map.fitBounds([[tr.minLat, tr.minLon], [tr.maxLat, tr.maxLon]], { padding: [45, 45], maxZoom: 15 });
     }
   }, 140);
+}
+
+
+function openHeatmapRoutesModal() {
+  hmState.modalLimit = 150;
+  const searchInp = document.getElementById('hmModalSearch');
+  if (searchInp) searchInp.value = '';
+  document.getElementById('hmRoutesModal').classList.add('open');
+  renderHeatmapRoutesModal(true);
+}
+
+function loadMoreHeatmapModalRows() {
+  hmState.modalLimit += 200;
+  renderHeatmapRoutesModal(false);
+}
+
+function renderHeatmapRoutesModal(resetLimit = false) {
+  if (resetLimit) hmState.modalLimit = 150;
+  const listBase = hmState.filteredActs || [];
+  const q = (document.getElementById('hmModalSearch')?.value || '').trim().toLowerCase();
+  const sortMode = document.getElementById('hmModalSort')?.value || 'dateDesc';
+
+  let rows = listBase.filter(a => {
+    if (!q) return true;
+    const catLbl = (CAT_META[a.category]?.label || '').toLowerCase();
+    const hay = `${a.date} ${a.title || ''} ${a.note || ''} ${a.garminType || ''} ${getBikeName(a.bike)} ${catLbl}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  rows = [...rows].sort((a, b) => {
+    if (sortMode === 'dateAsc') return a.date.localeCompare(b.date);
+    if (sortMode === 'kmDesc') return (Number(b.km) || 0) - (Number(a.km) || 0);
+    if (sortMode === 'elevDesc') return (Number(b.elev) || 0) - (Number(a.elev) || 0);
+    if (sortMode === 'secDesc') return (Number(b.sec) || 0) - (Number(a.sec) || 0);
+    return b.date.localeCompare(a.date);
+  });
+
+  const totKm = rows.reduce((s, a) => s + (Number(a.km) || 0), 0);
+  const totEl = rows.reduce((s, a) => s + (Number(a.elev) || 0), 0);
+  const totSec = rows.reduce((s, a) => s + (Number(a.sec) || 0), 0);
+
+  document.getElementById('hmRoutesModalTitle').textContent = `🗺️ Zobrazené trasy na mape (${fmtInt(rows.length)})`;
+  document.getElementById('hmRoutesModalSub').textContent =
+    `Spolu: ${fmtNum(totKm, 2)} km · ${fmtInt(totEl)} m prevýšenia · ${fmtTime(totSec)}`;
+  document.getElementById('hmModalCountInfo').textContent =
+    q ? `Filter: ${rows.length} / ${listBase.length}` : `${rows.length} trás`;
+
+  const body = document.getElementById('hmRoutesModalBody');
+  const loadMoreBtn = document.getElementById('hmModalLoadMoreBtn');
+
+  if (!rows.length) {
+    body.innerHTML = '<div class="muted" style="padding:22px; text-align:center;">Žiadne trasy nezodpovedajú aktuálnemu filtru.</div>';
+    if (loadMoreBtn) loadMoreBtn.style.display = 'none';
+    return;
+  }
+
+  const shown = rows.slice(0, hmState.modalLimit);
+  const catOptsHtml = curCat => SPORT_ORDER.map(c => {
+    const cm = CAT_META[c];
+    return `<option value="${c}" ${curCat === c ? 'selected' : ''}>${cm.icon} ${cm.label}</option>`;
+  }).join('');
+
+  let tbl = `<table><thead><tr>
+    <th>Dátum</th><th>Šport (rýchla zmena)</th><th>Trasa &amp; detaily</th>
+    <th class="num">km</th><th class="num">Čas</th><th class="num">m</th>
+    <th class="num">Rýchl. / Tempo</th><th class="num">Tep / °C</th><th>Akcie</th>
+  </tr></thead><tbody>`;
+
+  for (const a of shown) {
+    const m = a.metrics || {};
+    const bikeObj = getBikeObj(a.bike);
+    const spdStr = (a.category === 'run' || a.category === 'walk')
+      ? fmtPace(a.sec, a.km)
+      : (a.sec > 0 && a.km > 0 ? `${fmtNum(a.km / (a.sec / 3600), 1)} km/h` : '—');
+    const hrTemp = [
+      m.avgHr ? `❤️ ${m.avgHr}` : '',
+      (a.temp !== null && a.temp !== undefined && a.temp !== '') ? `${a.temp}°C` : ''
+    ].filter(Boolean).join(' · ') || '—';
+
+    tbl += `<tr>
+      <td style="white-space:nowrap;"><strong>${a.date}</strong>${a.startTime ? `<div class="muted" style="font-size:10.5px;">${esc(a.startTime)}</div>` : ''}</td>
+      <td>
+        <select class="inline-cat-select" onchange="hmQuickChangeCategory('${a.id}', this.value)" title="Okamžite zmeniť kategóriu aktivity">
+          ${catOptsHtml(a.category)}
+        </select>
+        ${a.garminType ? `<div class="muted" style="font-size:10px; margin-top:2px;">${esc(a.garminType)}</div>` : ''}
+      </td>
+      <td>
+        ${bikeObj ? `<span class="bike-dot" style="background:${bikeObj.color}" title="${esc(bikeObj.name)}"></span>` : ''}
+        <strong style="cursor:pointer;" onclick="openActivityModal('${a.id}')">${esc(a.title)}</strong>
+        ${bikeObj ? `<span class="tag-mini">${esc(bikeObj.name.replace(/\s*\(\d{4}\)/,''))}</span>` : ''}
+        ${a.note ? `<div class="muted" style="font-size:11px; margin-top:2px;">${esc(a.note)}</div>` : ''}
+      </td>
+      <td class="num"><strong>${a.km ? fmtNum(a.km, 2) : '—'}</strong></td>
+      <td class="num">${a.sec ? fmtTime(a.sec) : '—'}</td>
+      <td class="num">${a.elev ? fmtInt(a.elev) : '—'}</td>
+      <td class="num muted">${spdStr}</td>
+      <td class="num muted" style="font-size:11.5px;">${hrTemp}</td>
+      <td style="white-space:nowrap;">
+        <button class="sm" onclick="hmModalFocusOnMap('${a.id}')" title="Zobraziť a zvýrazniť na mape">🎯 Mapa</button>
+        <button class="sm primary" onclick="openActivityModal('${a.id}')" title="Upraviť všetky údaje aktivity">✏️ Upraviť</button>
+      </td>
+    </tr>`;
+  }
+  tbl += '</tbody></table>';
+  body.innerHTML = tbl;
+
+  if (loadMoreBtn) {
+    if (rows.length > shown.length) {
+      loadMoreBtn.style.display = 'inline-flex';
+      loadMoreBtn.textContent = `Zobraziť ďalšie (${shown.length} / ${rows.length})`;
+    } else {
+      loadMoreBtn.style.display = 'none';
+    }
+  }
+}
+
+function hmQuickChangeCategory(actId, newCat) {
+  const act = state.db.activities.find(a => a.id === actId);
+  if (!act || act.category === newCat) return;
+  const oldLabel = CAT_META[act.category]?.label || act.category;
+  const newLabel = CAT_META[newCat]?.label || newCat;
+  act.category = newCat;
+  persistLocal(true);
+  renderHeatmapFilterControls();
+  updateHeatmapDataAndDraw();
+  renderHeatmapRoutesModal(false);
+  showToast(`„${act.title}“ preradené: ${oldLabel} → ${newLabel}`);
+}
+
+function hmModalFocusOnMap(actId) {
+  const act = state.db.activities.find(a => a.id === actId);
+  if (!act || !act.track) return;
+  closeModal('hmRoutesModal');
+  hmState.highlightId = act.id;
+  hmState.clickMatches = [act];
+  document.getElementById('hmClearSelBtn').style.display = 'inline-flex';
+  renderHeatmapInspector();
+  const tr = getDecodedMercatorTrack(act);
+  if (tr && hmState.map) {
+    hmState.map.fitBounds([[tr.minLat, tr.minLon], [tr.maxLat, tr.maxLon]], { padding: [45, 45], maxZoom: 15 });
+  }
+  if (hmState.canvasLayer) hmState.canvasLayer._redraw();
 }
 
 applyTheme(localStorage.getItem(LS_THEME_KEY) || 'dark');
