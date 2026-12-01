@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BikeMAP v0.7 — Digitálna cyklistická a outdoorová kronika</title>
+  <title>BikeMAP v0.7.1 — Digitálna cyklistická a outdoorová kronika</title>
   <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png" />
   <link rel="shortcut icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" sizes="512x512" href="./favicon.png" />
@@ -556,7 +556,7 @@
     <img src="./favicon.png" alt="BikeMAP" class="brand-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
     <span style="display:none; font-size:20px;">🚴</span>
     <span>BikeMAP</span>
-    <span class="brand-badge">v0.7</span>
+    <span class="brand-badge">v0.7.1</span>
   </div>
   <div class="topbar-actions">
     <span id="syncPill" class="sync-pill empty"><span class="dot"></span><span id="syncText">Bez dát</span></span>
@@ -1398,7 +1398,7 @@ const MONTH_PALETTE = [
 
 function createEmptyDb() {
   return {
-    meta: { version: '0.7', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
+    meta: { version: '0.7.1', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
     catalogs: {
       bikes: [
         { id: 'comp1998',  name: 'Comp 1998',              type: 'mtb',    year: 1998, color: '#94a3b8' },
@@ -1596,7 +1596,7 @@ function refreshDbSizeEstimate() {
 
 function persistLocal(incrementDirty = false) {
   if (incrementDirty) state.dirtyCount++;
-  state.db.meta.version = '0.7';
+  state.db.meta.version = '0.7.1';
   state.db.meta.updatedAt = new Date().toISOString();
   try { localStorage.setItem(LS_DIRTY_KEY, String(state.dirtyCount)); } catch (e) {}
   refreshDbSizeEstimate();
@@ -3786,7 +3786,7 @@ function saveActivityFromModal() {
     },
     note: document.getElementById('actNote').value.trim(),
     link: document.getElementById('actLink').value.trim(),
-    source: state.pendingGpx ? (state.pendingGpx.source || 'gpx') : (existing?.source || 'manual')
+    source: existing?.source === 'excel' ? 'excel' : (state.pendingGpx ? (state.pendingGpx.source || 'gpx') : (existing?.source || 'manual'))
   };
   if (state.pendingGpx) {
     if (state.pendingGpx.track && (!obj.track || state.pendingGpx.applyTrack)) obj.track = state.pendingGpx.track;
@@ -4873,9 +4873,14 @@ giState.cleanupSelection = new Set();
 giState.dupeActions = new Map(); // actId -> 'delete' | 'keep' | 'to_run' | 'to_hike' | 'to_tennis' | 'to_ski' | 'to_other'
 giState.dupBannerDismissed = false;
 
+function isOriginalChronicleRecord(a) {
+  if (!a) return false;
+  return a.source === 'excel' || a.source === 'manual' || /^act_\d+$/.test(a.id || '');
+}
+
 function getActivityKeepPriority(a) {
   let score = 0;
-  if (a.source === 'excel') score += 1000;
+  if (a.source === 'excel' || /^act_\d+$/.test(a.id || '')) score += 1000;
   else if (a.source === 'manual') score += 900;
   else if (a.source === 'garmin_json') score += 500;
   else score += 100; // fit / gpx / garmin
@@ -4913,7 +4918,7 @@ function findDuplicateAndStrayActivities() {
 
     for (let i = 0; i < sorted.length; i++) {
       const cand = sorted[i];
-      if (cand.source === 'excel' || cand.source === 'manual') continue;
+      if (isOriginalChronicleRecord(cand)) continue;
       if (markedIds.has(cand.id)) continue;
 
       let matchedOrig = null;
@@ -4972,31 +4977,30 @@ function findDuplicateAndStrayActivities() {
     }
   }
 
-  // Secondary check: stray imported raw .FIT/.GPX entries placed in Cyklo without a bike (e.g., Home trail Run)
+  // Secondary check: ALL non-Excel / non-manual Garmin-imported entries in Cyklo (bike)
   const strayBikes = [];
   for (const a of acts) {
     if (markedIds.has(a.id)) continue;
     if (a.category !== 'bike') continue;
-    if (a.source === 'excel' || a.source === 'manual') continue;
+    if (isOriginalChronicleRecord(a)) continue;
     const rawName = /^vlado3ak_\d+/i.test(a.title || '') || /^\d{2}\/\d{2}\/\d{4}\s/.test(a.title || '');
-    const noBikeRaw = !a.bike && (a.source === 'fit' || a.source === 'gpx');
     const titleLow = (a.title || '').toLowerCase();
     const avgSpd = a.sec > 0 && a.km > 0 ? (a.km / (a.sec / 3600)) : 0;
 
-    if (rawName || noBikeRaw) {
-      let suggested = 'delete';
-      let reason = rawName ? 'Surový .FIT/.GPX import v Cyklo bez priradeného bicykla' : 'Import z .FIT/.GPX v Cyklo bez bicykla';
-      if (/(beh|run)/i.test(titleLow)) {
-        suggested = 'to_run'; reason = 'Pravdepodobne beh importovaný ako Cyklo';
-      } else if (/(turist|pešo|chôdz|prechádzk|walk|hike)/i.test(titleLow) || (avgSpd > 0 && avgSpd < 7.5 && a.km < 25)) {
-        suggested = 'to_hike'; reason = `Nízka rýchlosť (${fmtNum(avgSpd,1)} km/h) — pravdepodobne turistika/chôdza`;
-      } else if (/(lyž|ski)/i.test(titleLow)) {
-        suggested = 'to_ski'; reason = 'Lyžovanie importované ako Cyklo';
-      } else if (/(tenis|tennis)/i.test(titleLow)) {
-        suggested = 'to_tennis'; reason = 'Tenis importovaný ako Cyklo';
-      }
-      strayBikes.push({ kind: 'stray_bike', act: a, orig: null, reason, rescue: [], defaultAction: suggested });
+    let suggested = 'delete';
+    let reason = rawName
+      ? 'Surový .FIT/.GPX import v Cyklo (mimo Excel kroniky)'
+      : `Garmin import (${a.source || 'garmin'}) v Cyklo mimo pôvodnej Excel kroniky`;
+    if (/\b(beh|run|trail)\b/i.test(titleLow)) {
+      suggested = 'to_run'; reason = 'Beh importovaný z Garminu ako Cyklo';
+    } else if (/(turist|pešo|chôdz|prechádzk|walk|hike)/i.test(titleLow) || (avgSpd > 0 && avgSpd < 8.5 && (Number(a.km) || 0) < 25)) {
+      suggested = 'to_hike'; reason = `Nízka rýchlosť (${fmtNum(avgSpd,1)} km/h) — pravdepodobne turistika/chôdza`;
+    } else if (/(lyž|ski|skialp)/i.test(titleLow)) {
+      suggested = 'to_ski'; reason = 'Lyžovanie importované ako Cyklo';
+    } else if (/(tenis|tennis)/i.test(titleLow)) {
+      suggested = 'to_tennis'; reason = 'Tenis importovaný ako Cyklo';
     }
+    strayBikes.push({ kind: 'stray_bike', act: a, orig: null, reason, rescue: [], defaultAction: suggested });
   }
 
   const all = [...exactDupes, ...strayBikes].sort((x, y) => x.act.date.localeCompare(y.act.date));
@@ -5618,7 +5622,7 @@ async function processBinaryOrGpxEntry(name, u8, outList) {
       if (rawType) {
         res.garminType = rawType;
         res.category = mapGarminActivityType(rawType, '');
-      } else if (/(beh|run|trail)/i.test(hintTxt)) {
+      } else if (/\b(beh|run|trail)\b/i.test(hintTxt)) {
         res.category = 'run'; res.garminType = 'running';
       } else if (/(turist|pešo|chôdz|walk|hike|prechádzk)/i.test(hintTxt)) {
         res.category = 'hike'; res.garminType = 'hiking';
