@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BikeMAP v0.9 — Digitálna cyklistická a outdoorová kronika</title>
+  <title>BikeMAP v0.9.1 — Digitálna cyklistická a outdoorová kronika</title>
   <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png" />
   <link rel="shortcut icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" sizes="512x512" href="./favicon.png" />
@@ -11,37 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="BikeMAP" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <script>
-    (function injectDynamicPwaManifest() {
-      try {
-        if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-        const baseUrl = new URL('./', location.href).href;
-        const iconUrl = new URL('./favicon.png', location.href).href;
-        const manifest = {
-          name: 'BikeMAP — Cyklistická a outdoorová kronika',
-          short_name: 'BikeMAP',
-          description: 'Osobná cyklistická, outdoorová a multi-sport kronika s Garmin importom a heatmapou trás.',
-          id: baseUrl,
-          start_url: location.href.split('#')[0],
-          scope: baseUrl,
-          display: 'standalone',
-          orientation: 'any',
-          background_color: '#0f1419',
-          theme_color: '#0f1419',
-          icons: [
-            { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any' },
-            { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-          ]
-        };
-        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-        const link = document.createElement('link');
-        link.rel = 'manifest';
-        link.id = 'pwaManifestLink';
-        link.href = URL.createObjectURL(blob);
-        document.head.appendChild(link);
-      } catch (e) {}
-    })();
-  </script>
+  <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
@@ -657,7 +627,7 @@
     <img src="./favicon.png" alt="BikeMAP" class="brand-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
     <span style="display:none; font-size:20px;">🚴</span>
     <span>BikeMAP</span>
-    <span class="brand-badge">v0.9</span>
+    <span class="brand-badge">v0.9.1</span>
     <button id="pwaInstallBtn" class="install-btn" onclick="triggerPwaInstall()" title="Inštalovať BikeMAP ako aplikáciu na plochu PC / mobilu">📲 Inštalovať</button>
   </div>
   <div class="topbar-actions">
@@ -1566,7 +1536,7 @@ const MONTH_PALETTE = [
 
 function createEmptyDb() {
   return {
-    meta: { version: '0.9', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
+    meta: { version: '0.9.1', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
     catalogs: {
       bikes: [
         { id: 'comp1998',  name: 'Comp 1998',              type: 'mtb',    year: 1998, color: '#94a3b8' },
@@ -1766,7 +1736,7 @@ function refreshDbSizeEstimate() {
 
 function persistLocal(incrementDirty = false) {
   if (incrementDirty) state.dirtyCount++;
-  state.db.meta.version = '0.9';
+  state.db.meta.version = '0.9.1';
   state.db.meta.updatedAt = new Date().toISOString();
   try { localStorage.setItem(LS_DIRTY_KEY, String(state.dirtyCount)); } catch (e) {}
   refreshDbSizeEstimate();
@@ -7800,7 +7770,7 @@ function openPwaInstallModal() {
   const githubHelp = `<div class="pwa-step-box" style="margin-bottom:0;">
     <strong>🚀 Tip pre 100 % natívnu PWA inštaláciu na GitHub Pages:</strong>
     <div class="card-sub" style="margin:4px 0 8px;">
-      BikeMAP si generuje manifest automaticky, no ak chcete mať aj plný offline režim a spoľahlivé vyvolanie dialógu vo všetkých prehliadačoch, nahrajte vedľa <code>index.html</code> a <code>favicon.png</code> aj tieto dva drobné súbory:
+      BikeMAP je priamo prepojený na statický <code>manifest.json</code> a <code>sw.js</code>. Ak ich ešte nemáte nahraté vedľa <code>index.html</code> a <code>favicon.png</code>, môžete si ich stiahnuť tu:
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button class="sm" onclick="downloadPwaSupportFile('manifest')">📄 Stiahnuť manifest.json</button>
@@ -7820,20 +7790,23 @@ function downloadPwaSupportFile(kind) {
     content = JSON.stringify({
       name: 'BikeMAP — Cyklistická a outdoorová kronika',
       short_name: 'BikeMAP',
+      description: 'Osobná cyklistická, outdoorová a multi-sport kronika s Garmin importom a heatmapou trás.',
+      id: './',
       start_url: './index.html',
       scope: './',
       display: 'standalone',
+      orientation: 'any',
       background_color: '#0f1419',
       theme_color: '#0f1419',
       icons: [
         { src: './favicon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
         { src: './favicon.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
       ]
-    }, null, 2);
+    }, null, 2) + '\n';
   } else {
     filename = 'sw.js';
     mime = 'application/javascript;charset=utf-8';
-    content = `// BikeMAP Service Worker (Network-first with offline cache fallback)\nconst CACHE = 'bikemap-shell-v1';\nself.addEventListener('install', e => { self.skipWaiting(); });\nself.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });\nself.addEventListener('fetch', e => {\n  if (e.request.method !== 'GET') return;\n  e.respondWith(\n    fetch(e.request).then(resp => {\n      if (resp && resp.ok && e.request.url.startsWith(self.location.origin)) {\n        const copy = resp.clone();\n        caches.open(CACHE).then(c => c.put(e.request, copy));\n      }\n      return resp;\n    }).catch(() => caches.match(e.request))\n  );\n});\n`;
+    content = `// BikeMAP Service Worker — Network-first s offline zálohou\nconst CACHE_NAME = 'bikemap-shell-v1';\nconst CORE_ASSETS = ['./', './index.html', './manifest.json', './favicon.png'];\nself.addEventListener('install', event => {\n  event.waitUntil(caches.open(CACHE_NAME).then(c => Promise.allSettled(CORE_ASSETS.map(u => c.add(u)))).then(() => self.skipWaiting()));\n});\nself.addEventListener('activate', event => {\n  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim()));\n});\nself.addEventListener('fetch', event => {\n  const req = event.request;\n  if (req.method !== 'GET') return;\n  const url = new URL(req.url);\n  const isSameOrigin = url.origin === self.location.origin;\n  const isCdnLib = url.hostname === 'cdn.jsdelivr.net';\n  if (!isSameOrigin && !isCdnLib) return;\n  const cacheKey = (isSameOrigin && url.pathname.endsWith('/bike.data.json')) ? new Request(url.origin + url.pathname) : req;\n  event.respondWith(fetch(req).then(resp => {\n    if (resp && (resp.ok || resp.type === 'opaque')) {\n      const copy = resp.clone();\n      caches.open(CACHE_NAME).then(c => c.put(cacheKey, copy)).catch(() => {});\n    }\n    return resp;\n  }).catch(() => caches.match(cacheKey).then(c => c || caches.match('./index.html'))));\n});\n`;
   }
   const blob = new Blob([content], { type: mime });
   const a = document.createElement('a');
