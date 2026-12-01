@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BikeMAP v0.3 — Digitálna cyklistická a outdoorová kronika</title>
+  <title>BikeMAP v0.4 — Digitálna cyklistická a outdoorová kronika</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -404,6 +404,15 @@
     }
     .tag-mini.map { border-color: rgba(56,189,248,0.45); color: var(--accent); }
     .tag-mini.garmin { border-color: rgba(20,184,166,0.45); color: var(--teal); }
+
+    /* v0.4 Cleanup Tab & Garmin Temperature Badges */
+    .subtab.warn-tab { border-color: rgba(245, 158, 11, 0.55); color: var(--orange); }
+    .subtab.warn-tab.active { background: var(--orange); color: #fff; border-color: var(--orange); }
+    .cleanup-banner {
+      background: var(--orange-soft); border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 8px; padding: 10px 13px; margin-bottom: 10px; font-size: 12.5px;
+    }
+    .tag-mini.temp { border-color: rgba(245,158,11,0.45); color: var(--orange); }
   </style>
 </head>
 <body>
@@ -414,7 +423,7 @@
 <header class="topbar">
   <div class="brand">
     <span>🚴 BikeMAP</span>
-    <span class="brand-badge">v0.3</span>
+    <span class="brand-badge">v0.4</span>
   </div>
   <div class="topbar-actions">
     <span id="syncPill" class="sync-pill empty"><span class="dot"></span><span id="syncText">Bez dát</span></span>
@@ -609,7 +618,18 @@
       <div class="card"><div class="card-header"><h3 class="card-title">Priemerné ročné stúpanie výjazdu (m)</h3></div><div class="chart-box"><canvas id="ch_avg_el_y"></canvas></div></div>
       <div class="card"><div class="card-header"><h3 class="card-title">Priemerná rýchlosť výjazdu (mesačne, km/h)</h3></div><div class="chart-box"><canvas id="ch_avg_spd_m"></canvas></div></div>
       <div class="card"><div class="card-header"><h3 class="card-title">Priemerná ročná rýchlosť výjazdu (km/h)</h3></div><div class="chart-box"><canvas id="ch_avg_spd_y"></canvas></div></div>
-      <div class="card"><div class="card-header"><h3 class="card-title">Priemerná teplota počas výjazdu (mesačne, °C)</h3></div><div class="chart-box"><canvas id="ch_avg_temp_m"></canvas></div></div>
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title" id="avgTempChartTitle">Priemerná teplota počas výjazdu (mesačne, °C)</h3>
+          <select id="avgTempMode" style="font-size:12px; padding:4px 8px;" onchange="renderAvg()">
+            <option value="manual">Ručná teplota (kronika)</option>
+            <option value="garminAvg">Garmin senzor — priemerná (°C)</option>
+            <option value="garminMin">Garmin senzor — min. (°C)</option>
+            <option value="garminMax">Garmin senzor — max. (°C)</option>
+          </select>
+        </div>
+        <div class="chart-box"><canvas id="ch_avg_temp_m"></canvas></div>
+      </div>
       <div class="card"><div class="card-header"><h3 class="card-title">Prevýšenie na 10 km výjazdu (mesačne, m/10 km)</h3></div><div class="chart-box"><canvas id="ch_avg_el10_m"></canvas></div></div>
     </div>
   </section>
@@ -855,6 +875,9 @@
         <div class="field"><label>Min. n. m. (m)</label><input type="number" step="1" id="mMinElev" /></div>
         <div class="field"><label>Max. n. m. (m)</label><input type="number" step="1" id="mMaxElev" /></div>
         <div class="field"><label>Norm. výkon (W)</label><input type="number" step="1" id="mNormPower" /></div>
+        <div class="field"><label>Garmin priem. °C</label><input type="number" step="0.1" id="mGarminAvgTemp" placeholder="zo senzora" /></div>
+        <div class="field"><label>Garmin min °C</label><input type="number" step="0.5" id="mGarminMinTemp" /></div>
+        <div class="field"><label>Garmin max °C</label><input type="number" step="0.5" id="mGarminMaxTemp" /></div>
         <div class="field"><label>Skratka Polom</label><select id="actPolom"></select></div>
       </div>
 
@@ -948,11 +971,13 @@
 
       <div class="subtabs" style="margin-bottom:10px;">
         <button class="subtab active" data-gphase="json" onclick="switchGarminPhase('json')">1. Fáza: Garmin JSON (telemetria &amp; bicykle)</button>
-        <button class="subtab" data-gphase="fit" onclick="switchGarminPhase('fit')">2. Fáza: Garmin .ZIP / .FIT / .GPX (mapy, profily &amp; telemetria)</button>
+        <button class="subtab" data-gphase="fit" onclick="switchGarminPhase('fit')">2. Fáza: Garmin .ZIP / .FIT / .GPX (mapy, profily &amp; teploty)</button>
+        <button class="subtab" data-gphase="cleanup" id="giCleanupTabBtn" onclick="switchGarminPhase('cleanup')">🧹 Oprava zlých spárovaní <span class="triage-cnt" id="giBadCntBadge">0</span></button>
       </div>
 
       <div id="giPhaseHint" class="card-sub" style="margin-bottom:10px;"></div>
 
+      <div id="giImportControlsWrap">
       <div id="giDropZone" class="gpx-zone" style="padding:18px;">
         <strong id="giDropTitle">📂 Pretiahnite sem súbory *_summarizedActivities.json + *_gear.json</strong>
         <div class="card-sub" id="giDropSub" style="margin:4px 0 10px;">Spracuje 3 000+ aktivít lokálne v prehliadači za pár sekúnd.</div>
@@ -1001,6 +1026,16 @@
         <div id="giTabToolbar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;"></div>
         <div class="triage-table-box" id="giTabContent"></div>
       </div>
+      </div>
+
+      <div id="giCleanupArea" style="display:none;">
+        <div class="cleanup-banner">
+          <strong>🧹 Čistenie nesprávne spárovaných Garmin športov (napr. halový tenis / prechádzka pri cyklo-výjazde):</strong><br/>
+          Vyčistenie odstráni <strong>len Garmin vrstvu</strong> (Garmin ID, čas štartu, telemetriu a nesprávnu mapu). Všetky tvoje ručné Excel čísla (<strong>km, čas, prevýšenie, teplota, počasie, bicykel, názov, poznámky</strong>) zostanú 100 % nedotknuté. Výnimky (napr. chôdzu po poruche bicykla) stačí odškrtnúť.
+        </div>
+        <div id="giCleanupToolbar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;"></div>
+        <div class="triage-table-box" id="giCleanupTableBox"></div>
+      </div>
     </div>
     <div class="modal-foot">
       <div id="giApplySummary" class="card-sub">Vyberte Garmin súbory pre analýzu a porovnanie s kronikou.</div>
@@ -1044,7 +1079,7 @@ const MONTH_PALETTE = [
 
 function createEmptyDb() {
   return {
-    meta: { version: '0.3', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
+    meta: { version: '0.4', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
     catalogs: {
       bikes: [
         { id: 'comp1998',  name: 'Comp 1998',              type: 'mtb',    year: 1998, color: '#94a3b8' },
@@ -1238,7 +1273,7 @@ function refreshDbSizeEstimate() {
 
 function persistLocal(incrementDirty = false) {
   if (incrementDirty) state.dirtyCount++;
-  state.db.meta.version = '0.3';
+  state.db.meta.version = '0.4';
   state.db.meta.updatedAt = new Date().toISOString();
   try { localStorage.setItem(LS_DIRTY_KEY, String(state.dirtyCount)); } catch (e) {}
   refreshDbSizeEstimate();
@@ -1425,7 +1460,7 @@ async function saveJsonToDisk() {
 }
 
 function exportCsv() {
-  const headers = ['Datum','Cas_startu','Kategoria','Trasa','Km','Cas_s','Cas_HMS','Prevysenie_m','Min_nm','Max_nm','Teplota_C','Pocasie','Bicykel','Partaci','Kamera','Medaila','Polom','Priem_kmh','Max_kmh','Priem_tep','Max_tep','Vykon_W','Norm_vykon_W','Kadencia','Kalorie_kcal','Garmin_ID','Ma_mapu','Poznamka'];
+  const headers = ['Datum','Cas_startu','Kategoria','Trasa','Km','Cas_s','Cas_HMS','Prevysenie_m','Min_nm','Max_nm','Teplota_C','Garmin_priem_C','Garmin_min_C','Garmin_max_C','Pocasie','Bicykel','Partaci','Kamera','Medaila','Polom','Priem_kmh','Max_kmh','Priem_tep','Max_tep','Vykon_W','Norm_vykon_W','Kadencia','Kalorie_kcal','Garmin_ID','Ma_mapu','Poznamka'];
   const rows = [headers.join(';')];
   const sorted = [...state.db.activities].sort((a, b) => a.date.localeCompare(b.date));
   for (const a of sorted) {
@@ -1433,7 +1468,7 @@ function exportCsv() {
     const spd = m.avgSpeed || (a.sec > 0 && a.km > 0 ? (a.km / (a.sec / 3600)).toFixed(2) : '');
     const vals = [
       a.date, a.startTime || m.startTime || '', a.category, a.title, a.km ?? '', a.sec ?? '', fmtTime(a.sec),
-      a.elev ?? '', m.minElev ?? '', m.maxElev ?? '', a.temp ?? '', a.weather || '', getBikeName(a.bike),
+      a.elev ?? '', m.minElev ?? '', m.maxElev ?? '', a.temp ?? '', m.garminAvgTemp ?? '', m.garminMinTemp ?? '', m.garminMaxTemp ?? '', a.weather || '', getBikeName(a.bike),
       (a.partners || []).join(', '), a.camera || '', a.medal || '', a.polomCode || '',
       spd, m.maxSpeed ?? '', m.avgHr ?? '', m.maxHr ?? '', m.avgPower ?? '', m.normPower ?? '', m.avgCadence ?? '',
       m.calories ?? '', a.garminId ?? '', a.track ? 'ano' : '',
@@ -1509,6 +1544,7 @@ function computeBikeAnalytics() {
       tempSum: 0, tempCnt: 0,
       months: Array.from({ length: 12 }, (_, i) => ({
         m: i + 1, km: 0, sec: 0, elev: 0, count: 0, tempSum: 0, tempCnt: 0,
+        gAvgTempSum: 0, gAvgTempCnt: 0, gMinTempSum: 0, gMinTempCnt: 0, gMaxTempSum: 0, gMaxTempCnt: 0,
         dailyKm: new Array(31).fill(0)
       })),
       weeks: new Array(53).fill(0),
@@ -1535,6 +1571,16 @@ function computeBikeAnalytics() {
     mo.km += km; mo.sec += sec; mo.elev += elev; mo.count++;
     if (a.temp !== null && a.temp !== undefined && a.temp !== '' && !isNaN(Number(a.temp))) {
       mo.tempSum += Number(a.temp); mo.tempCnt++;
+    }
+    const am = a.metrics || {};
+    if (am.garminAvgTemp !== null && am.garminAvgTemp !== undefined && !isNaN(Number(am.garminAvgTemp))) {
+      mo.gAvgTempSum += Number(am.garminAvgTemp); mo.gAvgTempCnt++;
+    }
+    if (am.garminMinTemp !== null && am.garminMinTemp !== undefined && !isNaN(Number(am.garminMinTemp))) {
+      mo.gMinTempSum += Number(am.garminMinTemp); mo.gMinTempCnt++;
+    }
+    if (am.garminMaxTemp !== null && am.garminMaxTemp !== undefined && !isNaN(Number(am.garminMaxTemp))) {
+      mo.gMaxTempSum += Number(am.garminMaxTemp); mo.gMaxTempCnt++;
     }
     if (d >= 1 && d <= 31) mo.dailyKm[d - 1] += km;
 
@@ -2288,7 +2334,12 @@ function renderAvg() {
   makeLineChart('ch_avg_spd_y', yLabels, mkAreaDs('Priemerná rýchlosť (km/h)', '#a855f7',
     years.map(y => byYear[y].sec > 0 ? byYear[y].km / (byYear[y].sec / 3600) : null)), { unit: 'km/h', beginAtZero: false, allowAvg: false, legend: false });
 
-  makeLineChart('ch_avg_temp_m', MONTHS_SHORT, mkMonthDs(m => m.tempCnt > 0 ? m.tempSum / m.tempCnt : null), { unit: '°C', beginAtZero: false });
+  const tMode = document.getElementById('avgTempMode')?.value || 'manual';
+  const tempGetter = tMode === 'garminAvg' ? (m => m.gAvgTempCnt > 0 ? m.gAvgTempSum / m.gAvgTempCnt : null)
+    : tMode === 'garminMin' ? (m => m.gMinTempCnt > 0 ? m.gMinTempSum / m.gMinTempCnt : null)
+    : tMode === 'garminMax' ? (m => m.gMaxTempCnt > 0 ? m.gMaxTempSum / m.gMaxTempCnt : null)
+    : (m => m.tempCnt > 0 ? m.tempSum / m.tempCnt : null);
+  makeLineChart('ch_avg_temp_m', MONTHS_SHORT, mkMonthDs(tempGetter), { unit: '°C', beginAtZero: false });
   makeLineChart('ch_avg_el10_m', MONTHS_SHORT, mkMonthDs(m => m.km > 0 ? (m.elev / m.km) * 10 : null), { unit: 'm / 10 km', dec: 0 });
 }
 
@@ -2824,6 +2875,9 @@ function openActivityModal(id = null, defaultDate = null, defaultCat = 'bike') {
   document.getElementById('mMinElev').value = m.minElev ?? '';
   document.getElementById('mMaxElev').value = m.maxElev ?? '';
   document.getElementById('mNormPower').value = m.normPower ?? '';
+  document.getElementById('mGarminAvgTemp').value = m.garminAvgTemp ?? '';
+  document.getElementById('mGarminMinTemp').value = m.garminMinTemp ?? '';
+  document.getElementById('mGarminMaxTemp').value = m.garminMaxTemp ?? '';
   renderActivityModalTrackPreview(act);
 
   const pSel = document.getElementById('actPartners');
@@ -2907,7 +2961,10 @@ function saveActivityFromModal() {
       avgCadence: numOrNull('mAvgCad'),
       calories: numOrNull('mCal'),
       minElev: numOrNull('mMinElev'),
-      maxElev: numOrNull('mMaxElev')
+      maxElev: numOrNull('mMaxElev'),
+      garminAvgTemp: numOrNull('mGarminAvgTemp'),
+      garminMinTemp: numOrNull('mGarminMinTemp'),
+      garminMaxTemp: numOrNull('mGarminMaxTemp')
     },
     note: document.getElementById('actNote').value.trim(),
     link: document.getElementById('actLink').value.trim(),
@@ -3048,14 +3105,14 @@ function parseGpxText(xmlText, categoryHint = 'bike') {
   const minMoveSpeed = (categoryHint === 'hike') ? 0.35 : (categoryHint === 'run' ? 0.8 : 1.0);
   let totalDistM = 0, movingSec = 0, maxSpdKmh = 0;
   let hrSum = 0, hrCnt = 0, maxHr = 0;
-  let tempSum = 0, tempCnt = 0;
+  let tempSum = 0, tempCnt = 0, minTemp = Infinity, maxTemp = -Infinity;
   let cadSum = 0, cadCnt = 0;
   let pwrSum = 0, pwrCnt = 0;
 
   for (let i = 0; i < points.length; i++) {
     const p = points[i];
     if (p.hr !== null) { hrSum += p.hr; hrCnt++; if (p.hr > maxHr) maxHr = p.hr; }
-    if (p.temp !== null) { tempSum += p.temp; tempCnt++; }
+    if (p.temp !== null && p.temp > -45 && p.temp < 65) { tempSum += p.temp; tempCnt++; if (p.temp < minTemp) minTemp = p.temp; if (p.temp > maxTemp) maxTemp = p.temp; }
     if (p.cad !== null && p.cad > 0) { cadSum += p.cad; cadCnt++; }
     if (p.pwr !== null && p.pwr > 0) { pwrSum += p.pwr; pwrCnt++; }
 
@@ -3123,6 +3180,9 @@ function parseGpxText(xmlText, categoryHint = 'bike') {
     minElev,
     maxElev,
     temp: tempCnt ? Number((tempSum / tempCnt).toFixed(1)) : null,
+    garminAvgTemp: tempCnt ? Number((tempSum / tempCnt).toFixed(1)) : null,
+    garminMinTemp: minTemp < Infinity ? Number(minTemp.toFixed(1)) : null,
+    garminMaxTemp: maxTemp > -Infinity ? Number(maxTemp.toFixed(1)) : null,
     avgSpeed,
     maxSpeed: maxSpdKmh > 0 ? Number(maxSpdKmh.toFixed(1)) : null,
     avgHr: hrCnt ? Math.round(hrSum / hrCnt) : null,
@@ -3175,6 +3235,9 @@ async function handleGpxFile(file) {
       if (parsed.startTime) document.getElementById('mStartTime').value = parsed.startTime;
       if (parsed.minElev !== null && parsed.minElev !== undefined) document.getElementById('mMinElev').value = parsed.minElev;
       if (parsed.maxElev !== null && parsed.maxElev !== undefined) document.getElementById('mMaxElev').value = parsed.maxElev;
+      if (parsed.garminAvgTemp !== null && parsed.garminAvgTemp !== undefined) document.getElementById('mGarminAvgTemp').value = parsed.garminAvgTemp;
+      if (parsed.garminMinTemp !== null && parsed.garminMinTemp !== undefined) document.getElementById('mGarminMinTemp').value = parsed.garminMinTemp;
+      if (parsed.garminMaxTemp !== null && parsed.garminMaxTemp !== undefined) document.getElementById('mGarminMaxTemp').value = parsed.garminMaxTemp;
       renderActivityModalTrackPreview({ track: parsed.track, elevProfile: parsed.elevProfile, metrics: { minElev: parsed.minElev, maxElev: parsed.maxElev } });
       showToast(`${fmtTag} načítaný (${parsed.pointsCount || 0} bodov · ${parsed.km || 0} km · ${parsed.elev || 0} m)`);
     } else {
@@ -3183,6 +3246,9 @@ async function handleGpxFile(file) {
         { key: 'sec', label: 'Čas pohybu', cur: document.getElementById('actTime').value, gpxVal: parsed.sec ? fmtTime(parsed.sec) : null, target: 'actTime', manualPriority: true },
         { key: 'elev', label: 'Prevýšenie (m)', cur: document.getElementById('actElev').value, gpxVal: parsed.elev, target: 'actElev', manualPriority: true },
         { key: 'temp', label: 'Teplota (°C)', cur: document.getElementById('actTemp').value, gpxVal: parsed.temp, target: 'actTemp', manualPriority: true },
+        { key: 'gAvgT', label: 'Garmin priem. °C', cur: document.getElementById('mGarminAvgTemp').value, gpxVal: parsed.garminAvgTemp, target: 'mGarminAvgTemp' },
+        { key: 'gMinT', label: 'Garmin min °C', cur: document.getElementById('mGarminMinTemp').value, gpxVal: parsed.garminMinTemp, target: 'mGarminMinTemp' },
+        { key: 'gMaxT', label: 'Garmin max °C', cur: document.getElementById('mGarminMaxTemp').value, gpxVal: parsed.garminMaxTemp, target: 'mGarminMaxTemp' },
         { key: 'startTime', label: 'Čas štartu', cur: document.getElementById('mStartTime').value, gpxVal: parsed.startTime, target: 'mStartTime' },
         { key: 'minElev', label: 'Min. n. m.', cur: document.getElementById('mMinElev').value, gpxVal: parsed.minElev, target: 'mMinElev' },
         { key: 'maxElev', label: 'Max. n. m.', cur: document.getElementById('mMaxElev').value, gpxVal: parsed.maxElev, target: 'mMaxElev' },
@@ -3546,14 +3612,45 @@ async function extractZipEntryBytes(entry) {
 const FIT_EPOCH_UNIX_SEC = 631065600; // 1989-12-31T00:00:00Z
 const SEMICIRCLE_TO_DEG = 180 / 2147483648;
 
-function mapGarminActivityType(actType, sportType) {
-  const a = String(actType || '').toLowerCase();
-  const s = String(sportType || '').toLowerCase();
-  if (a.includes('indoor_cycling') || a.includes('virtual_ride') || a === 'virtual_activity') return 'indoor';
-  if (a.includes('biking') || a.includes('cycling') || a.includes('e_bike') || s === 'cycling') return 'bike';
-  if (a.includes('hiking') || a.includes('mountaineering') || a.includes('walking') || s === 'hiking' || s === 'steps') return 'hike';
-  if (a.includes('running') || s === 'running') return 'run';
+function classifyGarminType(garminType, sportType = '') {
+  const t = `${garminType || ''} ${sportType || ''}`.toLowerCase();
+  if (t.includes('indoor_cycling') || t.includes('virtual_ride') || t.includes('virtual_activity')) return 'indoor';
+  if (t.includes('biking') || t.includes('cycling') || t.includes('e_bike')) return 'bike';
+  if (t.includes('running')) return 'run';
+  if (t.includes('hiking') || t.includes('walking') || t.includes('mountaineering') || t.includes('steps')) return 'hike';
+  if (t.includes('tennis') || t.includes('indoor_cardio') || t.includes('strength') || t.includes('fitness') || t.includes('yoga') || t.includes('hiit') || t.includes('elliptical') || t.includes('breathwork')) return 'strict_other';
   return 'other';
+}
+
+function mapGarminActivityType(actType, sportType) {
+  const gk = classifyGarminType(actType, sportType);
+  if (gk === 'strict_other') return 'other';
+  return gk;
+}
+
+function isSportCompatible(chronCat, incCat, incGarminType = '') {
+  const gk = classifyGarminType(incGarminType || incCat);
+  if (chronCat === 'bike') return gk === 'bike';
+  if (chronCat === 'indoor') return gk === 'indoor';
+  if (chronCat === 'hike') return gk === 'hike' || gk === 'run';
+  if (chronCat === 'run') return gk === 'run' || gk === 'hike';
+  if (chronCat === 'other') return gk === 'other' || gk === 'strict_other' || gk === 'hike' || gk === 'run';
+  return true;
+}
+
+function findBadGarminPairings() {
+  const bad = [];
+  for (const a of state.db.activities) {
+    if (!a.garminId || !a.garminType) continue;
+    const mapped = mapGarminActivityType(a.garminType, '');
+    if (!isSportCompatible(a.category, mapped, a.garminType)) {
+      bad.push({
+        act: a,
+        reason: `Kronika: ${CAT_META[a.category]?.label || a.category} ≠ Garmin: ${a.garminType}`
+      });
+    }
+  }
+  return bad.sort((x, y) => x.act.date.localeCompare(y.act.date));
 }
 
 function mapFitSport(sport, subSport) {
@@ -3582,7 +3679,7 @@ function parseFitBuffer(u8, filename = '') {
   let hrSum = 0, hrCnt = 0, maxHrRec = 0;
   let cadSum = 0, cadCnt = 0;
   let pwrSum = 0, pwrCnt = 0;
-  let tempSum = 0, tempCnt = 0;
+  let tempSum = 0, tempCnt = 0, minTempRec = Infinity, maxTempRec = -Infinity;
   let minAltRec = Infinity, maxAltRec = -Infinity;
   let firstRecTs = null;
 
@@ -3707,7 +3804,7 @@ function parseFitBuffer(u8, filename = '') {
           }
           if (rec[4] !== undefined && rec[4] > 0) { cadSum += rec[4]; cadCnt++; }
           if (rec[7] !== undefined && rec[7] > 0 && rec[7] < 2500) { pwrSum += rec[7]; pwrCnt++; }
-          if (rec[13] !== undefined && rec[13] > -40 && rec[13] < 65) { tempSum += rec[13]; tempCnt++; }
+          if (rec[13] !== undefined && rec[13] > -45 && rec[13] < 65) { tempSum += rec[13]; tempCnt++; if (rec[13] < minTempRec) minTempRec = rec[13]; if (rec[13] > maxTempRec) maxTempRec = rec[13]; }
         }
       }
     }
@@ -3744,7 +3841,7 @@ function parseFitBuffer(u8, filename = '') {
 
   let totDistM = 0, totTimerS = 0, totElapsedS = 0, totAscent = 0, totCal = 0;
   let maxSpdMs = 0, maxHr = 0, avgHrSess = null, avgCadSess = null, avgPwrSess = null, normPwrSess = null;
-  let minAltSess = Infinity, maxAltSess = -Infinity, avgTempSess = null;
+  let minAltSess = Infinity, maxAltSess = -Infinity, avgTempSess = null, minTempSess = Infinity, maxTempSess = -Infinity;
 
   for (const s of sessions) {
     if (s[9] !== undefined) totDistM += s[9] / 100;
@@ -3759,7 +3856,9 @@ function parseFitBuffer(u8, filename = '') {
     if (avgCadSess === null && s[18] !== undefined) avgCadSess = s[18];
     if (avgPwrSess === null && s[20] !== undefined) avgPwrSess = s[20];
     if (normPwrSess === null && s[34] !== undefined) normPwrSess = s[34];
-    if (avgTempSess === null && s[57] !== undefined) avgTempSess = s[57];
+    if (avgTempSess === null && s[57] !== undefined && s[57] > -45 && s[57] < 65) avgTempSess = s[57];
+    if (s[58] !== undefined && s[58] > -45 && s[58] < 65 && s[58] > maxTempSess) maxTempSess = s[58];
+    if (s[150] !== undefined && s[150] > -45 && s[150] < 65 && s[150] < minTempSess) minTempSess = s[150];
     const sMinE = s[126] !== undefined ? s[126] / 5 - 500 : (s[64] !== undefined ? s[64] / 5 - 500 : null);
     const sMaxE = s[128] !== undefined ? s[128] / 5 - 500 : (s[71] !== undefined ? s[71] / 5 - 500 : null);
     if (sMinE !== null && sMinE < minAltSess) minAltSess = sMinE;
@@ -3806,7 +3905,10 @@ function parseFitBuffer(u8, filename = '') {
     normPower: normPwrSess ?? null,
     avgCadence: avgCadSess ?? (cadCnt ? Math.round(cadSum / cadCnt) : null),
     calories: totCal > 0 ? Math.round(totCal) : null,
-    temp: avgTempSess ?? (tempCnt ? Number((tempSum / tempCnt).toFixed(1)) : null),
+    temp: avgTempSess !== null ? Number(avgTempSess) : (tempCnt ? Number((tempSum / tempCnt).toFixed(1)) : null),
+    garminAvgTemp: avgTempSess !== null ? Number(avgTempSess) : (tempCnt ? Number((tempSum / tempCnt).toFixed(1)) : null),
+    garminMinTemp: minTempSess < Infinity ? Number(minTempSess) : (minTempRec < Infinity ? Number(minTempRec) : null),
+    garminMaxTemp: maxTempSess > -Infinity ? Number(maxTempSess) : (maxTempRec > -Infinity ? Number(maxTempRec) : null),
     track,
     elevProfile,
     pointsCount: validGps.length
@@ -3912,7 +4014,9 @@ function parseGarminSummarizedItem(a, gearMap) {
     normPower: a.normPower > 0 ? Math.round(a.normPower) : null,
     avgCadence: avgCad,
     calories,
-    steps: a.steps > 0 ? Math.round(a.steps) : null
+    steps: a.steps > 0 ? Math.round(a.steps) : null,
+    garminMinTemp: (a.minTemperature !== undefined && a.minTemperature !== null && a.minTemperature > -45 && a.minTemperature < 65) ? Number(a.minTemperature) : null,
+    garminMaxTemp: (a.maxTemperature !== undefined && a.maxTemperature !== null && a.maxTemperature > -45 && a.maxTemperature < 65) ? Number(a.maxTemperature) : null
   };
 }
 
@@ -3937,10 +4041,23 @@ const giState = {
   auditSort: 'km'
 };
 
-function openGarminImportModal(phase = 'json') {
-  giState.phase = phase;
+giState.cleanupSelection = new Set();
+
+function refreshBadPairingsBadge() {
+  const bad = findBadGarminPairings();
+  const badge = document.getElementById('giBadCntBadge');
+  const tabBtn = document.getElementById('giCleanupTabBtn');
+  if (badge) badge.textContent = bad.length;
+  if (tabBtn) tabBtn.classList.toggle('warn-tab', bad.length > 0);
+  return bad;
+}
+
+function openGarminImportModal(phase = null) {
+  const bad = refreshBadPairingsBadge();
+  const targetPhase = phase || (bad.length > 0 ? 'cleanup' : 'json');
+  giState.phase = targetPhase;
   document.getElementById('garminImportModal').classList.add('open');
-  switchGarminPhase(phase, false);
+  switchGarminPhase(targetPhase, false);
 }
 
 function closeGarminModal() {
@@ -3958,23 +4075,43 @@ function switchGarminPhase(phase, resetResults = true) {
   const fInp = document.getElementById('giFileInput');
   const folderBtn = document.getElementById('giFolderBtn');
   const trackWrap = document.getElementById('giStoreTrackWrap');
+  const importWrap = document.getElementById('giImportControlsWrap');
+  const cleanupArea = document.getElementById('giCleanupArea');
+  const applyBtn = document.getElementById('giApplyBtn');
+
+  refreshBadPairingsBadge();
+
+  if (phase === 'cleanup') {
+    importWrap.style.display = 'none';
+    cleanupArea.style.display = 'block';
+    document.getElementById('giPhaseHint').innerHTML =
+      '<strong>Krok 0 (Oprava):</strong> Najprv vyčistite nesprávne spárované športy, potom prepnite na <strong>1. Fázu (JSON)</strong> a <strong>2. Fázu (ZIP)</strong> — v0.4 už prísne izoluje športy, takže tenis ani prechádzka nikdy neobsadia cyklo-výjazd.';
+    renderGarminCleanupPanel(true);
+    return;
+  }
+
+  importWrap.style.display = 'block';
+  cleanupArea.style.display = 'none';
+  applyBtn.textContent = '✅ Aplikovať vybrané do BikeMAP';
+  applyBtn.className = 'success';
+  applyBtn.onclick = applyGarminImport;
 
   if (phase === 'json') {
     fInp.accept = '.json';
     folderBtn.style.display = 'none';
     trackWrap.style.display = 'none';
     document.getElementById('giPhaseHint').innerHTML =
-      '<strong>Odporúčaný krok 1:</strong> Otvorte priečinok <code>DI-Connect-Fitness</code> a vyberte naraz všetky súbory <code>*_summarizedActivities.json</code> a voliteľne aj <code>*_gear.json</code> (pre automatické priradenie bicyklov). Doplní telemetriu a Garmin ID ku celej kronike za pár sekúnd.';
+      '<strong>Odporúčaný krok 1:</strong> Otvorte priečinok <code>DI-Connect-Fitness</code> a vyberte naraz všetky súbory <code>*_summarizedActivities.json</code> a voliteľne aj <code>*_gear.json</code>. Dvojkolové párovanie v0.4 prísne oddeľuje športy (bicykel / turistika / indoor / tenis) a dopĺňa aj Garmin min/max teplotu.';
     document.getElementById('giDropTitle').textContent = '📂 Pretiahnite sem *_summarizedActivities.json + *_gear.json';
-    document.getElementById('giDropSub').textContent = 'Všetkých 11+ JSON súborov naraz · presná konverzia Garmin jednotiek (cm, ms, kJ → kcal).';
+    document.getElementById('giDropSub').textContent = 'Všetkých 11+ JSON súborov naraz · presná konverzia Garmin jednotiek + prísna izolácia športov.';
   } else {
     fInp.accept = '.zip,.fit,.gpx';
     folderBtn.style.display = 'inline-flex';
     trackWrap.style.display = 'inline-flex';
     document.getElementById('giPhaseHint').innerHTML =
-      '<strong>Odporúčaný krok 2:</strong> Otvorte priečinok <code>DI-Connect-Uploaded-Files</code> a pretiahnite archívy <code>UploadedFiles_0-_Part1.zip</code> až <code>Part8.zip</code> (ideálne po 1–2 archívoch naraz), prípadne vyberte priečinok rozbalených <code>.fit</code> / <code>.gpx</code> súborov. Monitoringové súbory (kroky/spánok) sa automaticky preskočia.';
+      '<strong>Odporúčaný krok 2:</strong> Otvorte priečinok <code>DI-Connect-Uploaded-Files</code> a pretiahnite archívy <code>UploadedFiles_0-_Part1.zip</code> až <code>Part8.zip</code> (ideálne po 1–2 archívoch naraz), prípadne rozbalené <code>.fit</code> / <code>.gpx</code>. Doplní mapy, profily aj skutočnú priemernú / min / max teplotu zo senzora.';
     document.getElementById('giDropTitle').textContent = '🗺️ Pretiahnite sem Garmin .ZIP archív (UploadedFiles_Part*.zip) alebo .FIT / .GPX súbory';
-    document.getElementById('giDropSub').textContent = '100 % offline rozbalenie a parsovanie priamo v prehliadači · extrahuje mapové stopy (~150 b.) a výškové profily (50 b.).';
+    document.getElementById('giDropSub').textContent = '100 % offline rozbalenie a parsovanie priamo v prehliadači · mapy (~150 b.), profily (50 b.) aj priemerné °C zo senzora.';
   }
   if (resetResults) {
     giState.parsedItems = [];
@@ -3984,9 +4121,128 @@ function switchGarminPhase(phase, resetResults = true) {
     giState.skippedFiles = [];
     giState.skippedMonitoring = 0;
     document.getElementById('giResultsArea').style.display = 'none';
-    document.getElementById('giApplyBtn').disabled = true;
+    applyBtn.disabled = true;
     document.getElementById('giApplySummary').textContent = 'Vyberte Garmin súbory pre analýzu a porovnanie s kronikou.';
+  } else {
+    updateGarminApplyFooter();
   }
+}
+
+function renderGarminCleanupPanel(resetSelection = false) {
+  const badList = refreshBadPairingsBadge();
+  if (resetSelection) {
+    giState.cleanupSelection = new Set(badList.map(x => x.act.id));
+  } else {
+    const validIds = new Set(badList.map(x => x.act.id));
+    for (const id of Array.from(giState.cleanupSelection)) {
+      if (!validIds.has(id)) giState.cleanupSelection.delete(id);
+    }
+  }
+
+  const tennisCnt = badList.filter(x => String(x.act.garminType || '').toLowerCase().includes('tennis')).length;
+  const tb = document.getElementById('giCleanupToolbar');
+  const box = document.getElementById('giCleanupTableBox');
+
+  tb.innerHTML = `
+    <span class="card-sub">Nájdených <strong>${badList.length}</strong> krížovo spárovaných záznamov (z toho ${tennisCnt}× tenis).</span>
+    <div style="margin-left:auto; display:flex; gap:6px; flex-wrap:wrap;">
+      <button class="sm" onclick="cleanupSelectPreset('all')">✅ Označiť všetky (${badList.length})</button>
+      <button class="sm" onclick="cleanupSelectPreset('tennis')">🎾 Len tenis (${tennisCnt})</button>
+      <button class="sm" onclick="cleanupSelectPreset('none')">Odznačiť všetky</button>
+    </div>`;
+
+  if (!badList.length) {
+    box.innerHTML = '<div style="padding:20px; text-align:center; color:var(--green); font-weight:700;">✅ V databáze nie sú žiadne nesprávne spárované Garmin športy!</div>';
+  } else {
+    let h = `<table><thead><tr>
+      <th style="width:32px;"></th><th>Dátum</th><th>Tvoja kronika (zostane zachovaná)</th>
+      <th>Zlý Garmin záznam (odstráni sa)</th><th class="num">Štart</th><th class="num">Max km/h</th><th>Mapa</th>
+    </tr></thead><tbody>`;
+    for (const item of badList) {
+      const a = item.act;
+      const m = a.metrics || {};
+      const cat = CAT_META[a.category] || CAT_META.other;
+      const checked = giState.cleanupSelection.has(a.id);
+      h += `<tr>
+        <td><input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCleanupItem('${a.id}', this.checked)" /></td>
+        <td style="white-space:nowrap;"><strong>${a.date}</strong></td>
+        <td><span class="badge ${cat.cls}">${cat.icon} ${cat.label}</span> <strong>${esc(a.title)}</strong> <span class="muted">(${fmtNum(a.km,1)} km)</span></td>
+        <td><span class="diff-bad">${esc(a.garminType)}</span> <span class="muted" style="font-size:11px;">ID: ${a.garminId}</span></td>
+        <td class="num muted">${esc(a.startTime || '—')}</td>
+        <td class="num muted">${m.maxSpeed ? fmtNum(m.maxSpeed, 1) : '—'}</td>
+        <td>${a.track ? '<span class="tag-mini map">🗺️</span>' : '<span class="muted">—</span>'}</td>
+      </tr>`;
+    }
+    h += '</tbody></table>';
+    box.innerHTML = h;
+  }
+
+  const selCnt = giState.cleanupSelection.size;
+  const applyBtn = document.getElementById('giApplyBtn');
+  applyBtn.textContent = `🧹 Vyčistiť označené (${selCnt})`;
+  applyBtn.className = 'primary';
+  applyBtn.disabled = selCnt === 0;
+  applyBtn.onclick = applyGarminCleanup;
+  document.getElementById('giApplySummary').innerHTML = selCnt > 0
+    ? `Pripravené na vyčistenie Garmin vrstvy pri <strong>${selCnt}</strong> záznamoch (tvoje ručné Excel km, čas, prevýšenie a teplota zostanú nedotknuté).`
+    : 'Žiadne záznamy nie sú označené na vyčistenie.';
+}
+
+function toggleCleanupItem(actId, checked) {
+  if (checked) giState.cleanupSelection.add(actId);
+  else giState.cleanupSelection.delete(actId);
+  renderGarminCleanupPanel(false);
+}
+
+function cleanupSelectPreset(mode) {
+  const badList = findBadGarminPairings();
+  if (mode === 'all') giState.cleanupSelection = new Set(badList.map(x => x.act.id));
+  else if (mode === 'tennis') giState.cleanupSelection = new Set(badList.filter(x => String(x.act.garminType || '').toLowerCase().includes('tennis')).map(x => x.act.id));
+  else giState.cleanupSelection = new Set();
+  renderGarminCleanupPanel(false);
+}
+
+function applyGarminCleanup() {
+  const selIds = giState.cleanupSelection;
+  if (!selIds || selIds.size === 0) return;
+  const backupFirst = document.getElementById('giBackupBeforeApply')?.checked;
+  if (backupFirst && state.db.activities.length > 0) {
+    downloadBackupJson('bike.data.backup_pred_cistenim');
+  }
+  let cleaned = 0;
+  for (const a of state.db.activities) {
+    if (!selIds.has(a.id)) continue;
+    delete a.garminId;
+    delete a.garminStartMs;
+    delete a.garminType;
+    delete a.startTime;
+    delete a.locationName;
+    delete a.track;
+    delete a.elevProfile;
+    const avgSpdCalc = (a.sec > 0 && a.km > 0) ? Number((a.km / (a.sec / 3600)).toFixed(2)) : null;
+    a.metrics = {
+      avgSpeed: avgSpdCalc,
+      maxSpeed: null,
+      avgHr: null,
+      maxHr: null,
+      avgPower: null,
+      normPower: null,
+      avgCadence: null,
+      calories: null,
+      minElev: null,
+      maxElev: null,
+      elapsedSec: null,
+      steps: null,
+      garminAvgTemp: null,
+      garminMinTemp: null,
+      garminMaxTemp: null
+    };
+    cleaned++;
+  }
+  persistLocal(true);
+  renderCurrentView();
+  renderGarminCleanupPanel(true);
+  showToast(`Vyčistených ${cleaned} zlých Garmin spárovaní. Teraz prejdite na 1. Fázu (JSON) a 2. Fázu (ZIP).`);
 }
 
 function cancelGarminScan() {
@@ -4199,6 +4455,7 @@ function reRunGarminMatchingIfReady() {
 function computeEnrichFieldsList(chron, inc, includeTrack) {
   const fields = [];
   const cm = chron.metrics || {};
+  const isEmptyNum = v => (v === null || v === undefined || v === '');
   if (!chron.garminId && inc.garminId) fields.push('GarminID');
   if ((!chron.km || chron.km === 0) && inc.km > 0) fields.push('km');
   if ((!chron.sec || chron.sec === 0) && inc.sec > 0) fields.push('čas');
@@ -4211,6 +4468,8 @@ function computeEnrichFieldsList(chron, inc, includeTrack) {
   if (!cm.avgCadence && inc.avgCadence) fields.push('kad.');
   if (!cm.calories && inc.calories) fields.push('kcal');
   if (!cm.maxElev && inc.maxElev) fields.push('max n.m.');
+  if (isEmptyNum(cm.garminAvgTemp) && !isEmptyNum(inc.garminAvgTemp)) fields.push('🌡️ priem.°C');
+  if ((isEmptyNum(cm.garminMinTemp) && !isEmptyNum(inc.garminMinTemp)) || (isEmptyNum(cm.garminMaxTemp) && !isEmptyNum(inc.garminMaxTemp))) fields.push('🌡️ min/max°C');
   if (includeTrack && !chron.track && inc.track) fields.push('🗺️ mapa');
   if (includeTrack && !chron.elevProfile && inc.elevProfile) fields.push('⛰️ profil');
   return fields;
@@ -4230,13 +4489,10 @@ function runGarminMatching() {
     byDate.get(a.date).push(a);
   }
 
-  const usedChronIds = new Set();
-  const matches = [];
-  const newItems = [];
-  const alreadySynced = [];
-
-  // Zoradiť prichádzajúce tak, aby najprv išli presné ID a presné časy štartu
   const items = [...giState.parsedItems].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const usedChronIds = new Set();
+  const usedIncIdx = new Set();
+  const pairedRecords = []; // { idx, chron, inc, kind, reason }
 
   const isWithinTol = (chron, inc) => {
     const cKm = Number(chron.km) || 0;
@@ -4254,110 +4510,137 @@ function runGarminMatching() {
     return true;
   };
 
+  // KOLO 0: Presné prepojenie cez už uložené garminId alebo presný UTC čas štartu (±10 min) — s kontrolou kompatibility športu
   for (let idx = 0; idx < items.length; idx++) {
     const inc = items[idx];
     let bestChron = null;
-    let matchReason = '';
-    let matchKind = 'exact'; // exact | conflict
+    let reason = '';
 
-    // 1. Zhoda cez garminId
     if (inc.garminId && byGarminId.has(String(inc.garminId))) {
-      bestChron = byGarminId.get(String(inc.garminId));
-      matchReason = 'Garmin ID';
-      matchKind = 'exact';
+      const cand = byGarminId.get(String(inc.garminId));
+      if (!usedChronIds.has(cand.id) && isSportCompatible(cand.category, inc.category, inc.garminType)) {
+        bestChron = cand;
+        reason = 'Garmin ID';
+      }
     }
-
-    // 2. Zhoda cez presný UTC čas štartu (±10 min) — perfektné pre Fázu 2 (.fit po Fáze 1 JSON)
     if (!bestChron && inc.startMs) {
       let bestDt = Infinity;
       for (const a of acts) {
-        if (!a.garminStartMs) continue;
+        if (usedChronIds.has(a.id) || !a.garminStartMs) continue;
+        if (!isSportCompatible(a.category, inc.category, inc.garminType)) continue;
         const dt = Math.abs(a.garminStartMs - inc.startMs);
         if (dt <= 10 * 60 * 1000 && dt < bestDt) {
           bestDt = dt; bestChron = a;
         }
       }
-      if (bestChron) {
-        matchReason = 'Čas štartu (presný)';
-        matchKind = 'exact';
-      }
-    }
-
-    // 3. Zhoda podľa rovnakého dátumu + kategórie + najbližšej vzdialenosti/času
-    if (!bestChron && inc.date && byDate.has(inc.date)) {
-      const sameDay = byDate.get(inc.date).filter(a => !usedChronIds.has(a.id));
-      const sameCat = sameDay.filter(a => a.category === inc.category);
-      const pool = sameCat.length > 0 ? sameCat : sameDay;
-
-      if (pool.length > 0) {
-        let bestScore = Infinity;
-        for (const cand of pool) {
-          const catPen = cand.category === inc.category ? 0 : 1000;
-          const dKm = Math.abs((Number(cand.km) || 0) - (Number(inc.km) || 0));
-          const dSec = Math.abs((Number(cand.sec) || 0) - (Number(inc.sec) || 0)) / 360;
-          const score = catPen + dKm + dSec * 0.3;
-          if (score < bestScore) { bestScore = score; bestChron = cand; }
-        }
-        if (bestChron) {
-          const catMatch = bestChron.category === inc.category;
-          const okTol = isWithinTol(bestChron, inc);
-          if (catMatch && okTol) {
-            matchKind = 'exact';
-            matchReason = sameDay.length > 1 ? 'Dátum + šport (viac jázd)' : 'Dátum + km';
-          } else {
-            matchKind = 'conflict';
-            matchReason = !catMatch ? `Iný šport (${bestChron.category} vs. ${inc.category})` : 'Odchýlka km / času (pauza / neúplný záznam?)';
-          }
-        }
-      }
-    }
-
-    // 4. ±1 deň kontrola (časové pásmo / preklep dňa) len pri dobrej zhode vzdialenosti
-    if (!bestChron && inc.date && inc.km >= 5) {
-      for (const delta of [-1, 1]) {
-        const dShift = shiftIsoDate(inc.date, delta);
-        const cands = (byDate.get(dShift) || []).filter(a => !usedChronIds.has(a.id) && a.category === inc.category);
-        for (const cand of cands) {
-          if (isWithinTol(cand, inc)) {
-            bestChron = cand;
-            matchKind = 'conflict';
-            matchReason = `Posun dátumu (${delta > 0 ? '+1' : '-1'} deň)`;
-            break;
-          }
-        }
-        if (bestChron) break;
-      }
+      if (bestChron) reason = 'Čas štartu (presný)';
     }
 
     if (bestChron) {
       usedChronIds.add(bestChron.id);
-      const enrich = computeEnrichFieldsList(bestChron, inc, includeTrack);
-      const dKm = Number(((Number(inc.km) || 0) - (Number(bestChron.km) || 0)).toFixed(2));
-      const dSec = Math.round((Number(inc.sec) || 0) - (Number(bestChron.sec) || 0));
-      const dElev = Math.round((Number(inc.elev) || 0) - (Number(bestChron.elev) || 0));
+      usedIncIdx.add(idx);
+      pairedRecords.push({ idx, chron: bestChron, inc, kind: 'exact', reason });
+    }
+  }
 
-      if (enrich.length === 0 && matchKind === 'exact') {
-        alreadySynced.push({ chron: bestChron, inc, matchReason });
-      } else {
-        matches.push({
-          uid: `m_${idx}`,
-          kind: matchKind,
-          reason: matchReason,
-          chron: bestChron,
-          inc,
-          enrich,
-          dKm, dSec, dElev,
-          // Pri konfliktoch aj istotách predvolene: spárovať a ZACHOVAŤ tvoje ručne vyplnené čísla kroniky
-          action: 'merge_keep' // merge_keep | add_new | skip
-        });
+  // KOLO 1: Optimálne 1-na-1 párovanie v rámci rovnakého dňa PRÍSNE iba pre kompatibilné športy
+  // (Tenis, indoor_cardio, chôdza ani trenažér nikdy neobsadia cyklo-výjazd bez ohľadu na poradie v súbore)
+  const incByDate = new Map();
+  for (let idx = 0; idx < items.length; idx++) {
+    if (usedIncIdx.has(idx)) continue;
+    const d = items[idx].date;
+    if (!d || !byDate.has(d)) continue;
+    if (!incByDate.has(d)) incByDate.set(d, []);
+    incByDate.get(d).push(idx);
+  }
+
+  for (const [dateStr, idxList] of incByDate.entries()) {
+    const dayChrons = byDate.get(dateStr).filter(a => !usedChronIds.has(a.id));
+    if (!dayChrons.length) continue;
+
+    const candidates = [];
+    for (const idx of idxList) {
+      const inc = items[idx];
+      for (const chron of dayChrons) {
+        if (!isSportCompatible(chron.category, inc.category, inc.garminType)) continue;
+        const exactCatPen = chron.category === inc.category ? 0 : 15;
+        const dKm = Math.abs((Number(chron.km) || 0) - (Number(inc.km) || 0));
+        const dSec = Math.abs((Number(chron.sec) || 0) - (Number(inc.sec) || 0)) / 360;
+        const score = exactCatPen + dKm + dSec * 0.3;
+        candidates.push({ idx, chron, inc, score });
       }
-    } else {
-      newItems.push({
-        uid: `n_${idx}`,
-        inc,
-        selected: false // Nové predvolene nezaškrtnuté (aby nezaniesli DB balastom)
+    }
+    candidates.sort((a, b) => a.score - b.score);
+
+    for (const pair of candidates) {
+      if (usedIncIdx.has(pair.idx) || usedChronIds.has(pair.chron.id)) continue;
+      usedIncIdx.add(pair.idx);
+      usedChronIds.add(pair.chron.id);
+      const okTol = isWithinTol(pair.chron, pair.inc);
+      const exactCat = pair.chron.category === pair.inc.category;
+      const multi = dayChrons.length > 1 || idxList.length > 1;
+      const kind = okTol ? 'exact' : 'conflict';
+      const reason = okTol
+        ? (multi ? 'Dátum + rovnaký šport (viac aktivít)' : (exactCat ? 'Dátum + km' : `Dátum + kompatibilný šport (${pair.inc.garminType})`))
+        : 'Odchýlka km / času (pauza / neúplný záznam?)';
+      pairedRecords.push({ idx: pair.idx, chron: pair.chron, inc: pair.inc, kind, reason });
+    }
+  }
+
+  // KOLO 2: Posun dátumu ±1 deň (časové pásmo) — iba pre kompatibilný šport v tolerancii km
+  for (let idx = 0; idx < items.length; idx++) {
+    if (usedIncIdx.has(idx)) continue;
+    const inc = items[idx];
+    if (!inc.date || (Number(inc.km) || 0) < 5) continue;
+    let found = null, foundDelta = 0;
+    for (const delta of [-1, 1]) {
+      const dShift = shiftIsoDate(inc.date, delta);
+      const cands = (byDate.get(dShift) || []).filter(a => !usedChronIds.has(a.id) && isSportCompatible(a.category, inc.category, inc.garminType));
+      for (const cand of cands) {
+        if (isWithinTol(cand, inc)) { found = cand; foundDelta = delta; break; }
+      }
+      if (found) break;
+    }
+    if (found) {
+      usedIncIdx.add(idx);
+      usedChronIds.add(found.id);
+      pairedRecords.push({
+        idx, chron: found, inc, kind: 'conflict',
+        reason: `Posun dátumu (${foundDelta > 0 ? '+1' : '-1'} deň)`
       });
     }
+  }
+
+  // Zostavenie finálnych zoznamov pre Triage
+  pairedRecords.sort((a, b) => (a.chron.date || '').localeCompare(b.chron.date || ''));
+  const matches = [];
+  const alreadySynced = [];
+  for (const pr of pairedRecords) {
+    const enrich = computeEnrichFieldsList(pr.chron, pr.inc, includeTrack);
+    const dKm = Number(((Number(pr.inc.km) || 0) - (Number(pr.chron.km) || 0)).toFixed(2));
+    const dSec = Math.round((Number(pr.inc.sec) || 0) - (Number(pr.chron.sec) || 0));
+    const dElev = Math.round((Number(pr.inc.elev) || 0) - (Number(pr.chron.elev) || 0));
+
+    if (enrich.length === 0 && pr.kind === 'exact') {
+      alreadySynced.push({ chron: pr.chron, inc: pr.inc, matchReason: pr.reason });
+    } else {
+      matches.push({
+        uid: `m_${pr.idx}`,
+        kind: pr.kind,
+        reason: pr.reason,
+        chron: pr.chron,
+        inc: pr.inc,
+        enrich,
+        dKm, dSec, dElev,
+        action: 'merge_keep'
+      });
+    }
+  }
+
+  const newItems = [];
+  for (let idx = 0; idx < items.length; idx++) {
+    if (usedIncIdx.has(idx)) continue;
+    newItems.push({ uid: `n_${idx}`, inc: items[idx], selected: false });
   }
 
   giState.matches = matches;
@@ -4641,7 +4924,7 @@ function applyGarminImport() {
     km: inc.km ?? 0,
     sec: inc.sec ?? 0,
     elev: inc.elev ?? 0,
-    temp: null,
+    temp: (inc.category !== 'indoor' && inc.garminAvgTemp !== null && inc.garminAvgTemp !== undefined) ? inc.garminAvgTemp : null,
     weather: '',
     bike: inc.bike || '',
     partners: [],
@@ -4672,7 +4955,10 @@ function applyGarminImport() {
       minElev: inc.minElev ?? null,
       maxElev: inc.maxElev ?? null,
       elapsedSec: inc.elapsedSec ?? null,
-      steps: inc.steps ?? null
+      steps: inc.steps ?? null,
+      garminAvgTemp: inc.garminAvgTemp ?? null,
+      garminMinTemp: inc.garminMinTemp ?? null,
+      garminMaxTemp: inc.garminMaxTemp ?? null
     },
     note: inc.note || '',
     link: '',
@@ -4720,6 +5006,12 @@ function applyGarminImport() {
     setIfEmpty(a.metrics, 'maxElev', inc.maxElev);
     setIfEmpty(a.metrics, 'elapsedSec', inc.elapsedSec);
     setIfEmpty(a.metrics, 'steps', inc.steps);
+    setIfEmpty(a.metrics, 'garminAvgTemp', inc.garminAvgTemp);
+    setIfEmpty(a.metrics, 'garminMinTemp', inc.garminMinTemp);
+    setIfEmpty(a.metrics, 'garminMaxTemp', inc.garminMaxTemp);
+    if ((a.temp === null || a.temp === undefined || a.temp === '') && a.category !== 'indoor' && inc.garminAvgTemp !== null && inc.garminAvgTemp !== undefined) {
+      a.temp = inc.garminAvgTemp;
+    }
 
     // Mapová stopa a výškový profil (Fáza 2 .fit / .gpx)
     if (includeTrack && !a.track && inc.track) {
