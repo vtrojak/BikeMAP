@@ -3,8 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BikeMAP v0.5 — Digitálna cyklistická a outdoorová kronika</title>
+  <title>BikeMAP v0.6 — Digitálna cyklistická a outdoorová kronika</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png" />
+  <link rel="shortcut icon" type="image/png" href="./favicon.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="./favicon.png" />
+  <meta name="theme-color" id="metaThemeColor" content="#0f1419" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="BikeMAP" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
   <style>
     :root {
       --bg: #0f1419;
@@ -451,6 +459,91 @@
     }
     .hm-leg-item { display: inline-flex; align-items: center; gap: 5px; }
     .hm-swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+
+    /* v0.6 Brand Logo & Interactive GPX Heatmap Studio */
+    .brand-logo {
+      width: 26px; height: 26px; border-radius: 6px; object-fit: cover;
+      display: inline-block; box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    }
+    .hm-controls-card { padding: 12px 15px; margin-bottom: 12px; }
+    .hm-filter-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 6px 0; border-bottom: 1px dashed var(--border);
+    }
+    .hm-filter-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .hm-row-label {
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px;
+      color: var(--text-muted); min-width: 72px;
+    }
+    .hm-chip {
+      padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text-muted);
+      cursor: pointer; user-select: none; display: inline-flex; align-items: center; gap: 4px;
+      transition: all 0.12s;
+    }
+    .hm-chip:hover { border-color: var(--accent); color: var(--text); }
+    .hm-chip.active { background: var(--accent); color: #fff; border-color: transparent; }
+    .hm-slider-group {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted);
+      background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 3px 9px;
+    }
+    .hm-slider-group input[type="range"] {
+      width: 78px; padding: 0; border: none; background: transparent; accent-color: var(--accent); cursor: pointer;
+    }
+    .hm-map-shell {
+      position: relative; border-radius: var(--radius); overflow: hidden;
+      border: 1px solid var(--border); box-shadow: var(--shadow); background: #090d12;
+      height: 68vh; min-height: 520px;
+    }
+    .hm-map-shell:fullscreen {
+      height: 100vh !important; width: 100vw !important; border-radius: 0; border: none;
+    }
+    #hmLeafletMap { width: 100%; height: 100%; background: #090d12; z-index: 1; }
+    .hm-map-overlay-top {
+      position: absolute; top: 10px; right: 10px; z-index: 500;
+      display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; pointer-events: none;
+    }
+    .hm-map-overlay-top > * { pointer-events: auto; }
+    .hm-float-btn {
+      background: rgba(15, 20, 25, 0.86); color: #e6edf3; border: 1px solid rgba(255,255,255,0.22);
+      backdrop-filter: blur(6px); padding: 6px 10px; font-size: 12px; font-weight: 700;
+      border-radius: 8px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .hm-float-btn:hover { background: rgba(2, 132, 199, 0.92); border-color: #38bdf8; color: #fff; }
+    .hm-legend-box {
+      position: absolute; bottom: 22px; left: 10px; z-index: 500;
+      background: rgba(15, 20, 25, 0.86); color: #e6edf3; border: 1px solid rgba(255,255,255,0.18);
+      backdrop-filter: blur(6px); border-radius: 8px; padding: 7px 11px; font-size: 11px;
+      pointer-events: auto; max-width: 340px; box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+    }
+    .hm-grad-bar {
+      height: 8px; border-radius: 999px; margin: 4px 0 3px; width: 200px;
+    }
+    .hm-inspector {
+      position: absolute; top: 52px; right: 10px; z-index: 520; width: 325px; max-width: calc(100% - 20px);
+      max-height: calc(100% - 76px); overflow-y: auto;
+      background: rgba(15, 20, 25, 0.93); color: #e6edf3; border: 1px solid rgba(56, 189, 248, 0.5);
+      backdrop-filter: blur(8px); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+      display: none;
+    }
+    .hm-inspector.open { display: block; }
+    .hm-insp-head {
+      padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,0.12);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      position: sticky; top: 0; background: rgba(15, 20, 25, 0.96); z-index: 2;
+    }
+    .hm-insp-item {
+      padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.08);
+      cursor: pointer; transition: background 0.12s;
+    }
+    .hm-insp-item:hover { background: rgba(56, 189, 248, 0.14); }
+    .hm-insp-item.selected { background: rgba(56, 189, 248, 0.24); border-left: 3px solid #38bdf8; }
+    .hm-insp-item:last-child { border-bottom: none; }
+    .leaflet-container { font-family: var(--font); }
+    .leaflet-control-attribution {
+      background: rgba(15, 20, 25, 0.72) !important; color: #94a3b8 !important; font-size: 10px !important;
+    }
+    .leaflet-control-attribution a { color: #38bdf8 !important; }
   </style>
 </head>
 <body>
@@ -460,8 +553,10 @@
 
 <header class="topbar">
   <div class="brand">
-    <span>🚴 BikeMAP</span>
-    <span class="brand-badge">v0.5</span>
+    <img src="./favicon.png" alt="BikeMAP" class="brand-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+    <span style="display:none; font-size:20px;">🚴</span>
+    <span>BikeMAP</span>
+    <span class="brand-badge">v0.6</span>
   </div>
   <div class="topbar-actions">
     <span id="syncPill" class="sync-pill empty"><span class="dot"></span><span id="syncText">Bez dát</span></span>
@@ -483,6 +578,7 @@
   <button class="nav-tab" data-view="avg" onclick="switchView('avg')">5. Priemery &amp; Intenzita (AVG)</button>
   <button class="nav-tab" data-view="yearprofile" onclick="switchView('yearprofile')">6. Ročný profil (11–27+)</button>
   <button class="nav-tab" data-view="extras" onclick="switchView('extras')">7. Ostatné športy, Garáž &amp; Hľadanie</button>
+  <button class="nav-tab" data-view="heatmap" onclick="switchView('heatmap')">8. Mapa trás &amp; Heatmapa</button>
 </nav>
 
 <main class="container">
@@ -913,6 +1009,97 @@
       </div>
     </div>
   </section>
+
+  <!-- VIEW 8: INTERACTIVE GPX HEATMAP -->
+  <section id="view-heatmap" class="view">
+    <div class="card hm-controls-card">
+      <div class="hm-filter-row">
+        <span class="hm-row-label">Športy:</span>
+        <div id="hmCatChips" style="display:flex; flex-wrap:wrap; gap:5px;"></div>
+        <div style="margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <select id="hmBikeSelect" style="font-size:12px; padding:4px 8px;" onchange="onHeatmapFilterChange()"></select>
+          <input id="hmSearchInput" type="text" placeholder="Filter trasy (napr. Polom, Lysá...)" style="font-size:12px; padding:4px 9px; width:210px;" oninput="onHeatmapFilterChange()" />
+          <button class="sm" onclick="setHmCatPreset('all')">Všetky</button>
+          <button class="sm" onclick="setHmCatPreset('bike')">Len Cyklo</button>
+          <button class="sm" onclick="setHmCatPreset('outdoor')">Cyklo + Turistika</button>
+        </div>
+      </div>
+
+      <div class="hm-filter-row">
+        <span class="hm-row-label">Roky:</span>
+        <div id="hmYearChips" style="display:flex; flex-wrap:wrap; gap:4px;"></div>
+        <div style="margin-left:auto; display:flex; gap:5px; flex-wrap:wrap;">
+          <button class="sm" onclick="setHmYearPreset('all')">Všetky</button>
+          <button class="sm" onclick="setHmYearPreset('last1')">Posledný</button>
+          <button class="sm" onclick="setHmYearPreset('last3')">Posledné 3</button>
+          <button class="sm" onclick="setHmYearPreset('last5')">Posledných 5</button>
+          <button class="sm" onclick="setHmYearPreset('none')">Žiadne</button>
+        </div>
+      </div>
+
+      <div class="hm-filter-row">
+        <span class="hm-row-label">Mesiace:</span>
+        <div id="hmMonthChips" style="display:flex; flex-wrap:wrap; gap:4px;"></div>
+        <div style="margin-left:auto; display:flex; gap:5px; flex-wrap:wrap;">
+          <button class="sm" onclick="setHmMonthPreset('all')">Všetky</button>
+          <button class="sm" onclick="setHmMonthPreset('spring')">🌸 Jar</button>
+          <button class="sm" onclick="setHmMonthPreset('summer')">☀️ Leto</button>
+          <button class="sm" onclick="setHmMonthPreset('autumn')">🍂 Jeseň</button>
+          <button class="sm" onclick="setHmMonthPreset('winter')">❄️ Zima</button>
+        </div>
+      </div>
+
+      <div class="hm-filter-row">
+        <span class="hm-row-label">Vzhľad:</span>
+        <select id="hmBasemapSelect" style="font-size:12px; padding:4px 8px;" onchange="setHeatmapBasemap(this.value)">
+          <option value="googleHybrid" selected>🛰️ Google Hybrid (Satelit + cesty)</option>
+          <option value="googleSat">🌍 Google Satelit (čistý)</option>
+          <option value="googleTerrain">⛰️ Google Terén (reliéf)</option>
+          <option value="cartoDark">🌑 CartoDB Tmavá (max. kontrast)</option>
+          <option value="osm">🗺️ OpenStreetMap</option>
+          <option value="openTopo">🥾 OpenTopoMap (turistická)</option>
+        </select>
+        <select id="hmStyleSelect" style="font-size:12px; padding:4px 8px;" onchange="onHeatmapStyleChange()">
+          <option value="fire" selected>🔥 Heatmapa — Oheň (Strava)</option>
+          <option value="neon">⚡ Heatmapa — Neón (Azúrová)</option>
+          <option value="plasma">🟣 Heatmapa — Plazma (Fialová)</option>
+          <option value="bySport">🎨 Podľa športu (kategórie)</option>
+          <option value="byBike">🚲 Podľa bicykla</option>
+        </select>
+        <label class="hm-slider-group" title="Intenzita a jas žiary pri prekrývajúcich sa trasách">
+          <span>Žiara</span>
+          <input type="range" id="hmIntensity" min="0.25" max="2.4" step="0.05" value="1.0" oninput="onHeatmapStyleChange()" />
+        </label>
+        <label class="hm-slider-group" title="Hrúbka čiar trás na mape">
+          <span>Hrúbka</span>
+          <input type="range" id="hmWidth" min="1.0" max="5.0" step="0.2" value="2.2" oninput="onHeatmapStyleChange()" />
+        </label>
+        <label class="hm-slider-group" title="Stmavenie podkladovej mapy pre lepšiu viditeľnosť trás">
+          <span>Stmavenie</span>
+          <input type="range" id="hmDimmer" min="0" max="75" step="5" value="30" oninput="applyHeatmapDimmer()" />
+          <span id="hmDimmerVal" style="font-family:var(--mono); min-width:28px;">30%</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="kpi-grid" id="hmKpis" style="margin-bottom:12px;"></div>
+
+    <div class="hm-map-shell" id="hmMapShell">
+      <div id="hmLeafletMap"></div>
+      <div class="hm-map-overlay-top">
+        <button class="hm-float-btn" onclick="fitHeatmapToFiltered()" title="Prispôsobiť priblíženie na všetky zobrazené trasy">🎯 Vycentrovať na trasy</button>
+        <button class="hm-float-btn" onclick="centerHeatmapHome()" title="Rýchly návrat na Kysuce / Čadcu">🏠 Čadca / Kysuce</button>
+        <button class="hm-float-btn" id="hmClearSelBtn" style="display:none; border-color:#f59e0b; color:#fbbf24;" onclick="clearHeatmapHighlight()">✕ Zrušiť výber trasy</button>
+        <button class="hm-float-btn" id="hmFullscreenBtn" onclick="toggleHeatmapFullscreen()" title="Celá obrazovka">⛶ Celá obrazovka</button>
+      </div>
+      <div class="hm-legend-box" id="hmLegendBox"></div>
+      <div class="hm-inspector" id="hmInspector" onclick="event.stopPropagation()" ondblclick="event.stopPropagation()"></div>
+    </div>
+    <div class="card-sub" style="margin-top:8px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+      <span>💡 <strong>Tip:</strong> Kliknite na ľubovoľnú trasu priamo v mape pre zobrazenie detailu výjazdov prechádzajúcich daným miestom.</span>
+      <span id="hmRenderPerf" class="muted" style="font-family:var(--mono);"></span>
+    </div>
+  </section>
 </main>
 
 <!-- ACTIVITY MODAL (NEW / EDIT / GPX ENRICHMENT) -->
@@ -1193,7 +1380,7 @@ const MONTH_PALETTE = [
 
 function createEmptyDb() {
   return {
-    meta: { version: '0.5', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
+    meta: { version: '0.6', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
     catalogs: {
       bikes: [
         { id: 'comp1998',  name: 'Comp 1998',              type: 'mtb',    year: 1998, color: '#94a3b8' },
@@ -1391,7 +1578,7 @@ function refreshDbSizeEstimate() {
 
 function persistLocal(incrementDirty = false) {
   if (incrementDirty) state.dirtyCount++;
-  state.db.meta.version = '0.5';
+  state.db.meta.version = '0.6';
   state.db.meta.updatedAt = new Date().toISOString();
   try { localStorage.setItem(LS_DIRTY_KEY, String(state.dirtyCount)); } catch (e) {}
   refreshDbSizeEstimate();
@@ -1858,6 +2045,7 @@ function afterDbLoaded() {
   state.goalsYear = latestActive;
   state.garageYear = latestActive;
   state.multiHeatmapYear = latestActive;
+  resetHeatmapFilterDefaults();
 
   refreshDbSizeEstimate();
   updateSyncPill();
@@ -1925,6 +2113,7 @@ function renderCurrentView() {
   else if (state.view === 'avg') renderAvg();
   else if (state.view === 'yearprofile') renderYearProfile();
   else if (state.view === 'extras') renderExtras();
+  else if (state.view === 'heatmap') renderHeatmapView();
 }
 
 /* ============================================================================
@@ -3907,6 +4096,8 @@ function applySelectedGpxDiff() {
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   document.getElementById('themeBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
+  const mt = document.getElementById('metaThemeColor');
+  if (mt) mt.setAttribute('content', theme === 'dark' ? '#0f1419' : '#f1f5f9');
   localStorage.setItem(LS_THEME_KEY, theme);
   if (state.db.activities.length > 0) renderCurrentView();
 }
@@ -4113,7 +4304,7 @@ function renderActivityModalTrackPreview(act) {
       const dStr = 'M ' + svgPts.map(p => p.join(',')).join(' L ');
       const p0 = svgPts[0], pEnd = svgPts[svgPts.length - 1];
       mapHtml = `<div class="svg-panel">
-        <div class="svg-panel-title"><span>🗺️ Mini-mapa trasy</span><span>${pts.length} bodov</span></div>
+        <div class="svg-panel-title"><span>🗺️ Mini-mapa trasy (${pts.length} b.)</span>${act.id ? `<button type="button" class="sm" style="padding:1px 6px; font-size:10.5px;" onclick="focusActivityOnHeatmap('${act.id}')">🌍 Otvoriť na veľkej mape</button>` : ''}</div>
         <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:135px; display:block;">
           <path d="${dStr}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
           <circle cx="${p0[0]}" cy="${p0[1]}" r="4" fill="#22c55e" stroke="#fff" stroke-width="1" />
@@ -5691,6 +5882,704 @@ function applyGarminImport() {
     if (e.dataTransfer.files?.length) handleGarminDroppedFiles(e.dataTransfer.files);
   });
 })();
+
+
+/* ============================================================================
+   22. VISUAL GPX HEATMAP ENGINE (LEAFLET + GOOGLE HYBRID + FAST CANVAS)
+   ============================================================================ */
+const HM_BASEMAPS = {
+  googleHybrid: {
+    url: 'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+    opts: { subdomains: ['0', '1', '2', '3'], maxZoom: 20, attribution: 'Map data &copy; Google' }
+  },
+  googleSat: {
+    url: 'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+    opts: { subdomains: ['0', '1', '2', '3'], maxZoom: 20, attribution: 'Imagery &copy; Google' }
+  },
+  googleTerrain: {
+    url: 'https://mt{s}.google.com/vt/lyrs=p&x={x}&y={y}&z={z}',
+    opts: { subdomains: ['0', '1', '2', '3'], maxZoom: 20, attribution: 'Terrain &copy; Google' }
+  },
+  cartoDark: {
+    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    opts: { subdomains: 'abcd', maxZoom: 20, attribution: '&copy; OpenStreetMap &copy; CARTO' }
+  },
+  osm: {
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    opts: { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }
+  },
+  openTopo: {
+    url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+    opts: { maxZoom: 17, attribution: 'Map data: &copy; OpenStreetMap, SRTM | Style: &copy; OpenTopoMap' }
+  }
+};
+
+const hmState = {
+  map: null,
+  tileLayer: null,
+  canvasLayer: null,
+  basemap: 'googleHybrid',
+  style: 'fire',
+  years: new Set(),
+  months: new Set([1,2,3,4,5,6,7,8,9,10,11,12]),
+  cats: new Set(['bike', 'hike', 'run', 'ski', 'tennis', 'other']),
+  initializedFilters: false,
+  filteredActs: [],
+  highlightId: null,
+  clickMatches: [],
+  trackCache: new Map(), // key -> { mx: Float64Array, my: Float64Array, len, minMx, maxMx, minMy, maxMy, minLat, maxLat, minLon, maxLon }
+  rafId: null,
+  firstFitDone: false
+};
+
+function getDecodedMercatorTrack(act) {
+  if (!act || !act.track) return null;
+  const key = `${act.id}|${act.track.length}`;
+  if (hmState.trackCache.has(key)) return hmState.trackCache.get(key);
+  const pts = decodePolyline(act.track);
+  if (pts.length < 2) { hmState.trackCache.set(key, null); return null; }
+
+  const n = pts.length;
+  const mx = new Float64Array(n);
+  const my = new Float64Array(n);
+  let minMx = Infinity, maxMx = -Infinity, minMy = Infinity, maxMy = -Infinity;
+  let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+  const DEG2RAD = Math.PI / 180;
+  const INV_4PI = 1 / (4 * Math.PI);
+
+  for (let i = 0; i < n; i++) {
+    const lat = Math.max(-85.051128, Math.min(85.051128, pts[i][0]));
+    const lon = pts[i][1];
+    const x = (lon + 180) / 360;
+    const s = Math.sin(lat * DEG2RAD);
+    const y = 0.5 - Math.log((1 + s) / (1 - s)) * INV_4PI;
+    mx[i] = x; my[i] = y;
+    if (x < minMx) minMx = x; if (x > maxMx) maxMx = x;
+    if (y < minMy) minMy = y; if (y > maxMy) maxMy = y;
+    if (lat < minLat) minLat = lat; if (lat > maxLat) maxLat = lat;
+    if (lon < minLon) minLon = lon; if (lon > maxLon) maxLon = lon;
+  }
+  const obj = { mx, my, len: n, minMx, maxMx, minMy, maxMy, minLat, maxLat, minLon, maxLon };
+  hmState.trackCache.set(key, obj);
+  return obj;
+}
+
+function getAllTrackYears() {
+  const s = new Set();
+  for (const a of state.db.activities) {
+    if (a.track && a.track.length > 4) s.add(parseDateParts(a.date).y);
+  }
+  return [...s].sort((a, b) => a - b);
+}
+
+function resetHeatmapFilterDefaults() {
+  hmState.trackCache.clear();
+  const yrs = getAllTrackYears();
+  hmState.years = new Set(yrs);
+  hmState.months = new Set([1,2,3,4,5,6,7,8,9,10,11,12]);
+  hmState.cats = new Set(['bike', 'hike', 'run', 'ski', 'tennis', 'other']);
+  hmState.initializedFilters = yrs.length > 0;
+  hmState.highlightId = null;
+  hmState.firstFitDone = false;
+}
+
+function initHeatmapLeaflet() {
+  if (hmState.map) return true;
+  const container = document.getElementById('hmLeafletMap');
+  if (!container) return false;
+  if (typeof L === 'undefined') {
+    container.innerHTML = '<div style="padding:40px; text-align:center; color:var(--orange);">⚠️ Knižnica Leaflet sa nepodarilo načítať (skontrolujte pripojenie na internet pre mapové podklady).</div>';
+    return false;
+  }
+
+  hmState.map = L.map(container, {
+    center: [49.438, 18.789], // Čadca / Kysuce
+    zoom: 11,
+    zoomControl: true,
+    preferCanvas: true,
+    wheelPxPerZoomLevel: 90
+  });
+
+  setHeatmapBasemap(hmState.basemap);
+
+  // Custom high-speed Canvas Layer synchronized with Leaflet viewport
+  const HeatmapCanvasLayer = L.Layer.extend({
+    onAdd(map) {
+      this._map = map;
+      this._canvas = L.DomUtil.create('canvas', 'hm-canvas-overlay');
+      this._canvas.style.position = 'absolute';
+      this._canvas.style.top = '0';
+      this._canvas.style.left = '0';
+      this._canvas.style.pointerEvents = 'none';
+      map.getPanes().overlayPane.appendChild(this._canvas);
+      map.on('move', this._scheduleRedraw, this);
+      map.on('zoomend moveend viewreset resize', this._redraw, this);
+      map.on('zoomstart', this._onZoomStart, this);
+      this._redraw();
+    },
+    onRemove(map) {
+      map.off('move', this._scheduleRedraw, this);
+      map.off('zoomend moveend viewreset resize', this._redraw, this);
+      map.off('zoomstart', this._onZoomStart, this);
+      if (this._canvas && this._canvas.parentNode) this._canvas.parentNode.removeChild(this._canvas);
+    },
+    _onZoomStart() {
+      if (this._canvas) {
+        const ctx = this._canvas.getContext('2d');
+        ctx.clearRect(0, 0, this._canvas.width, this._canvas.height);
+      }
+    },
+    _scheduleRedraw() {
+      if (hmState.rafId) return;
+      hmState.rafId = requestAnimationFrame(() => {
+        hmState.rafId = null;
+        this._redraw();
+      });
+    },
+    _redraw() {
+      drawHeatmapCanvas(this._canvas, this._map);
+    }
+  });
+
+  hmState.canvasLayer = new HeatmapCanvasLayer();
+  hmState.canvasLayer.addTo(hmState.map);
+  hmState.map.on('click', onHeatmapMapClick);
+  applyHeatmapDimmer();
+  return true;
+}
+
+function setHeatmapBasemap(key) {
+  hmState.basemap = HM_BASEMAPS[key] ? key : 'googleHybrid';
+  const sel = document.getElementById('hmBasemapSelect');
+  if (sel) sel.value = hmState.basemap;
+  if (!hmState.map || typeof L === 'undefined') return;
+  if (hmState.tileLayer) hmState.map.removeLayer(hmState.tileLayer);
+  const cfg = HM_BASEMAPS[hmState.basemap];
+  hmState.tileLayer = L.tileLayer(cfg.url, cfg.opts).addTo(hmState.map);
+  applyHeatmapDimmer();
+}
+
+function applyHeatmapDimmer() {
+  const val = Number(document.getElementById('hmDimmer')?.value ?? 30);
+  const lbl = document.getElementById('hmDimmerVal');
+  if (lbl) lbl.textContent = `${val}%`;
+  if (!hmState.map) return;
+  const tilePane = hmState.map.getPanes().tilePane;
+  if (tilePane) {
+    const bright = (100 - val) / 100;
+    tilePane.style.filter = val > 0 ? `brightness(${bright.toFixed(2)})` : 'none';
+  }
+}
+
+function drawHeatmapCanvas(canvas, map) {
+  if (!canvas || !map) return;
+  const t0 = performance.now();
+  const size = map.getSize();
+  if (!size || size.x <= 0 || size.y <= 0) return;
+
+  const topLeft = map.containerPointToLayerPoint([0, 0]);
+  L.DomUtil.setPosition(canvas, topLeft);
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const targetW = Math.round(size.x * dpr);
+  const targetH = Math.round(size.y * dpr);
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+    canvas.style.width = size.x + 'px';
+    canvas.style.height = size.y + 'px';
+  }
+
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, size.x, size.y);
+
+  const acts = hmState.filteredActs;
+  if (!acts.length) {
+    const perfEl = document.getElementById('hmRenderPerf');
+    if (perfEl) perfEl.textContent = '0 trás na mape';
+    return;
+  }
+
+  const zoom = map.getZoom();
+  const W = 256 * Math.pow(2, zoom);
+  const originPt = map.project(map.containerPointToLatLng([0, 0]), zoom);
+  const ox = originPt.x, oy = originPt.y;
+
+  // Normalized viewport bounds for fast culling
+  const padPx = 24;
+  const vMinMx = (ox - padPx) / W;
+  const vMaxMx = (ox + size.x + padPx) / W;
+  const vMinMy = (oy - padPx) / W;
+  const vMaxMy = (oy + size.y + padPx) / W;
+
+  const style = hmState.style;
+  const intensity = Number(document.getElementById('hmIntensity')?.value) || 1.0;
+  const baseWidth = Number(document.getElementById('hmWidth')?.value) || 2.2;
+  const isGlow = (style === 'fire' || style === 'neon' || style === 'plasma');
+
+  const nTotal = acts.length;
+  // Auto-scale glow alpha smoothly with track count so 5 tracks and 2700 tracks both look crisp
+  const autoScale = nTotal <= 10 ? 0.55 : (nTotal <= 60 ? 0.34 : (nTotal <= 300 ? 0.19 : (nTotal <= 1000 ? 0.12 : 0.085)));
+  const glowAlpha = Math.min(0.85, Math.max(0.025, autoScale * intensity));
+  const baseAlpha = Math.min(0.85, Math.max(0.22, (nTotal <= 40 ? 0.65 : 0.42) * Math.min(1.3, intensity)));
+
+  const palette = {
+    fire:   { base: `rgba(220, 38, 38, ${baseAlpha.toFixed(3)})`,  glow: `rgba(255, 115, 22, ${glowAlpha.toFixed(3)})` },
+    neon:   { base: `rgba(2, 132, 199, ${baseAlpha.toFixed(3)})`,  glow: `rgba(56, 225, 255, ${glowAlpha.toFixed(3)})` },
+    plasma: { base: `rgba(126, 34, 206, ${baseAlpha.toFixed(3)})`, glow: `rgba(232, 90, 249, ${glowAlpha.toFixed(3)})` }
+  };
+
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Filter visible tracks first
+  const visible = [];
+  for (let i = 0; i < nTotal; i++) {
+    const a = acts[i];
+    const tr = getDecodedMercatorTrack(a);
+    if (!tr) continue;
+    if (tr.maxMx < vMinMx || tr.minMx > vMaxMx || tr.maxMy < vMinMy || tr.minMy > vMaxMy) continue;
+    visible.push({ a, tr });
+  }
+
+  let drawnSegs = 0;
+  const tracePath = tr => {
+    const { mx, my, len } = tr;
+    ctx.moveTo(mx[0] * W - ox, my[0] * W - oy);
+    for (let j = 1; j < len; j++) {
+      ctx.lineTo(mx[j] * W - ox, my[j] * W - oy);
+    }
+    drawnSegs += (len - 1);
+  };
+
+  if (isGlow) {
+    const pal = palette[style];
+    // Pass 1: crisp visibility layer so rare 1x rides stand out cleanly on Google Hybrid
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = pal.base;
+    ctx.lineWidth = Math.max(1.0, baseWidth * 0.85);
+    ctx.beginPath();
+    for (let i = 0; i < visible.length; i++) tracePath(visible[i].tr);
+    ctx.stroke();
+
+    // Pass 2: additive glow accumulation (1x -> red/orange -> 15x gold -> 60x+ hot white)
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = pal.glow;
+    ctx.lineWidth = baseWidth + 0.9;
+    for (let i = 0; i < visible.length; i++) {
+      ctx.beginPath();
+      tracePath(visible[i].tr);
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  } else {
+    // Categorical color modes (bySport or byBike)
+    const groups = new Map();
+    for (let i = 0; i < visible.length; i++) {
+      const { a, tr } = visible[i];
+      let col = '#38bdf8';
+      if (style === 'bySport') col = (CAT_META[a.category] || CAT_META.other).color;
+      else if (style === 'byBike') col = getBikeObj(a.bike)?.color || '#94a3b8';
+      if (!groups.has(col)) groups.set(col, []);
+      groups.get(col).push(tr);
+    }
+    const catAlpha = Math.min(0.95, Math.max(0.28, (nTotal <= 50 ? 0.82 : 0.52) * Math.min(1.4, intensity)));
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = catAlpha;
+    ctx.lineWidth = baseWidth;
+    for (const [col, trList] of groups.entries()) {
+      ctx.strokeStyle = col;
+      ctx.beginPath();
+      for (let i = 0; i < trList.length; i++) tracePath(trList[i]);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Highlighted selected activity on top with luminous halo + start/end pins
+  if (hmState.highlightId) {
+    const hAct = state.db.activities.find(a => a.id === hmState.highlightId);
+    const hTr = hAct ? getDecodedMercatorTrack(hAct) : null;
+    if (hTr) {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.78)';
+      ctx.lineWidth = baseWidth + 5;
+      ctx.beginPath(); tracePath(hTr); ctx.stroke();
+
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = baseWidth + 2.2;
+      ctx.beginPath(); tracePath(hTr); ctx.stroke();
+
+      const sx = hTr.mx[0] * W - ox, sy = hTr.my[0] * W - oy;
+      const ex = hTr.mx[hTr.len - 1] * W - ox, ey = hTr.my[hTr.len - 1] * W - oy;
+      ctx.fillStyle = '#22c55e'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(ex, ey, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  }
+
+  const dtMs = (performance.now() - t0).toFixed(1);
+  const perfEl = document.getElementById('hmRenderPerf');
+  if (perfEl) perfEl.textContent = `Vykreslených ${visible.length} / ${nTotal} trás (${fmtInt(drawnSegs)} úsekov) za ${dtMs} ms`;
+}
+
+function renderHeatmapFilterControls() {
+  const allWithTrack = state.db.activities.filter(a => a.track && a.track.length > 4);
+  const trackYears = getAllTrackYears();
+
+  if (!hmState.initializedFilters && trackYears.length > 0) {
+    hmState.years = new Set(trackYears);
+    hmState.initializedFilters = true;
+  }
+
+  // 1. Sport category chips (with count of GPS tracks)
+  const catCounts = {};
+  for (const a of allWithTrack) catCounts[a.category] = (catCounts[a.category] || 0) + 1;
+  document.getElementById('hmCatChips').innerHTML = SPORT_ORDER.map(cat => {
+    const cnt = catCounts[cat] || 0;
+    if (cnt === 0 && !['bike', 'hike', 'tennis', 'ski'].includes(cat)) return '';
+    const cm = CAT_META[cat];
+    const act = hmState.cats.has(cat);
+    return `<span class="hm-chip ${act ? 'active' : ''}" style="${act ? `background:${cm.color}; color:#0b1117;` : ''}" onclick="toggleHmCat('${cat}')">
+      ${cm.icon} ${cm.label} <span style="opacity:0.8; font-family:var(--mono); font-size:10.5px;">(${cnt})</span>
+    </span>`;
+  }).join('');
+
+  // 2. Bike dropdown
+  const bikeSel = document.getElementById('hmBikeSelect');
+  const curBike = bikeSel.value;
+  const bikes = state.db.catalogs.bikes || [];
+  bikeSel.innerHTML = `<option value="">Všetky bicykle</option>` +
+    bikes.map(b => `<option value="${b.id}" ${b.id === curBike ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
+
+  // 3. Year chips
+  document.getElementById('hmYearChips').innerHTML = trackYears.map(y => {
+    const act = hmState.years.has(y);
+    return `<span class="hm-chip ${act ? 'active' : ''}" onclick="toggleHmYear(${y})">${y}</span>`;
+  }).join('') || '<span class="muted" style="font-size:12px;">Žiadne roky s GPS stopou</span>';
+
+  // 4. Month chips
+  document.getElementById('hmMonthChips').innerHTML = MONTHS_SHORT.map((mn, i) => {
+    const mNum = i + 1;
+    const act = hmState.months.has(mNum);
+    return `<span class="hm-chip ${act ? 'active' : ''}" onclick="toggleHmMonth(${mNum})">${mn}</span>`;
+  }).join('');
+}
+
+function renderHeatmapLegend() {
+  const box = document.getElementById('hmLegendBox');
+  if (!box) return;
+  const st = hmState.style;
+  if (st === 'fire' || st === 'neon' || st === 'plasma') {
+    const grads = {
+      fire:   'linear-gradient(90deg, #991b1b 0%, #ef4444 28%, #f97316 55%, #facc15 80%, #ffffff 100%)',
+      neon:   'linear-gradient(90deg, #075985 0%, #0284c7 30%, #38bdf8 62%, #a5f3fc 85%, #ffffff 100%)',
+      plasma: 'linear-gradient(90deg, #4c1d95 0%, #9333ea 32%, #e879f9 65%, #fbcfe8 86%, #ffffff 100%)'
+    };
+    box.innerHTML = `
+      <div style="font-weight:700;">Hustota prejazdov (Heatmapa)</div>
+      <div class="hm-grad-bar" style="background:${grads[st]};"></div>
+      <div style="display:flex; justify-content:space-between; color:#cbd5e1; font-size:10px;">
+        <span>1× ojedinelá trasa</span><span>častejšia</span><span>🔥 najjazdenejšie</span>
+      </div>`;
+  } else if (st === 'bySport') {
+    const used = SPORT_ORDER.filter(c => hmState.filteredActs.some(a => a.category === c));
+    box.innerHTML = `<div style="font-weight:700; margin-bottom:4px;">Farby podľa športu</div>` +
+      `<div style="display:flex; flex-wrap:wrap; gap:8px;">${used.map(c => {
+        const cm = CAT_META[c];
+        return `<span class="hm-leg-item"><span class="hm-swatch" style="background:${cm.color}"></span>${cm.icon} ${cm.label}</span>`;
+      }).join('') || '<span class="muted">—</span>'}</div>`;
+  } else {
+    const usedIds = [...new Set(hmState.filteredActs.map(a => a.bike).filter(Boolean))];
+    box.innerHTML = `<div style="font-weight:700; margin-bottom:4px;">Farby podľa bicykla</div>` +
+      `<div style="display:flex; flex-wrap:wrap; gap:8px;">${usedIds.map(id => {
+        const b = getBikeObj(id);
+        return b ? `<span class="hm-leg-item"><span class="hm-swatch" style="background:${b.color}"></span>${esc(b.name.replace(/\s*\(\d{4}\)/,''))}</span>` : '';
+      }).join('') || '<span class="muted">Bez priradeného bicykla</span>'}</div>`;
+  }
+}
+
+function updateHeatmapDataAndDraw() {
+  const allWithTrack = state.db.activities.filter(a => a.track && a.track.length > 4);
+  const bikeFilter = document.getElementById('hmBikeSelect')?.value || '';
+  const qText = (document.getElementById('hmSearchInput')?.value || '').trim().toLowerCase();
+
+  hmState.filteredActs = allWithTrack.filter(a => {
+    const p = parseDateParts(a.date);
+    if (!hmState.cats.has(a.category)) return false;
+    if (!hmState.years.has(p.y)) return false;
+    if (!hmState.months.has(p.m)) return false;
+    if (bikeFilter && a.bike !== bikeFilter) return false;
+    if (qText) {
+      const hay = `${a.title || ''} ${a.note || ''} ${a.date || ''}`.toLowerCase();
+      if (!hay.includes(qText)) return false;
+    }
+    return true;
+  });
+
+  const totKm = hmState.filteredActs.reduce((s, a) => s + (Number(a.km) || 0), 0);
+  const totElev = hmState.filteredActs.reduce((s, a) => s + (Number(a.elev) || 0), 0);
+  const totSec = hmState.filteredActs.reduce((s, a) => s + (Number(a.sec) || 0), 0);
+  const activeY = [...new Set(hmState.filteredActs.map(a => parseDateParts(a.date).y))].sort((a, b) => a - b);
+
+  document.getElementById('hmKpis').innerHTML = `
+    <div class="kpi"><span class="kpi-label">🗺️ Zobrazené trasy</span><span class="kpi-val">${fmtInt(hmState.filteredActs.length)}</span><span class="kpi-sub">z ${fmtInt(allWithTrack.length)} s GPS stopou</span></div>
+    <div class="kpi"><span class="kpi-label">📏 Vzdialenosť na mape</span><span class="kpi-val">${fmtNum(totKm, 1)}</span><span class="kpi-sub">km</span></div>
+    <div class="kpi"><span class="kpi-label">⛰️ Prevýšenie na mape</span><span class="kpi-val">${fmtInt(totElev)}</span><span class="kpi-sub">m (${fmtNum(totElev / 1000, 1)} km)</span></div>
+    <div class="kpi"><span class="kpi-label">⏱️ Čas na mape</span><span class="kpi-val">${fmtNum(totSec / 3600, 1)} h</span><span class="kpi-sub">${fmtTime(totSec)}</span></div>
+    <div class="kpi"><span class="kpi-label">📅 Rozsah rokov</span><span class="kpi-val">${activeY.length ? (activeY[0] === activeY[activeY.length - 1] ? activeY[0] : `${activeY[0]}–${activeY[activeY.length - 1]}`) : '—'}</span><span class="kpi-sub">${activeY.length} sezón</span></div>
+  `;
+
+  renderHeatmapLegend();
+  if (hmState.canvasLayer) hmState.canvasLayer._redraw();
+}
+
+function renderHeatmapView() {
+  renderHeatmapFilterControls();
+  const ok = initHeatmapLeaflet();
+  updateHeatmapDataAndDraw();
+  if (ok && hmState.map) {
+    setTimeout(() => {
+      hmState.map.invalidateSize();
+      if (hmState.canvasLayer) hmState.canvasLayer._redraw();
+    }, 80);
+  }
+}
+
+function onHeatmapFilterChange() {
+  updateHeatmapDataAndDraw();
+}
+function onHeatmapStyleChange() {
+  hmState.style = document.getElementById('hmStyleSelect')?.value || 'fire';
+  renderHeatmapLegend();
+  if (hmState.canvasLayer) hmState.canvasLayer._redraw();
+}
+function toggleHmCat(cat) {
+  if (hmState.cats.has(cat)) hmState.cats.delete(cat);
+  else hmState.cats.add(cat);
+  renderHeatmapFilterControls();
+  updateHeatmapDataAndDraw();
+}
+function setHmCatPreset(preset) {
+  if (preset === 'all') hmState.cats = new Set(SPORT_ORDER);
+  else if (preset === 'bike') hmState.cats = new Set(['bike']);
+  else if (preset === 'outdoor') hmState.cats = new Set(['bike', 'hike']);
+  renderHeatmapFilterControls();
+  updateHeatmapDataAndDraw();
+}
+function toggleHmYear(y) {
+  if (hmState.years.has(y)) hmState.years.delete(y);
+  else hmState.years.add(y);
+  renderHeatmapFilterControls();
+  updateHeatmapDataAndDraw();
+}
+function setHmYearPreset(preset) {
+  const yrs = getAllTrackYears();
+  if (preset === 'all') hmState.years = new Set(yrs);
+  else if (preset === 'last1') hmState.years = new Set(yrs.slice(-1));
+  else if (preset === 'last3') hmState.years = new Set(yrs.slice(-3));
+  else if (preset === 'last5') hmState.years = new Set(yrs.slice(-5));
+  else if (preset === 'none') hmState.years = new Set();
+  renderHeatmapFilterControls();
+  updateHeatmapDataAndDraw();
+}
+function toggleHmMonth(m) {
+  if (hmState.months.has(m)) hmState.months.delete(m);
+  else hmState.months.add(m);
+  renderHeatmapFilterControls();
+  updateHeatmapDataAndDraw();
+}
+function setHmMonthPreset(preset) {
+  if (preset === 'all') hmState.months = new Set([1,2,3,4,5,6,7,8,9,10,11,12]);
+  else if (preset === 'spring') hmState.months = new Set([3,4,5]);
+  else if (preset === 'summer') hmState.months = new Set([6,7,8]);
+  else if (preset === 'autumn') hmState.months = new Set([9,10,11]);
+  else if (preset === 'winter') hmState.months = new Set([12,1,2]);
+  renderHeatmapFilterControls();
+  updateHeatmapDataAndDraw();
+}
+
+function fitHeatmapToFiltered() {
+  if (!hmState.map || !hmState.filteredActs.length) return;
+  let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+  for (const a of hmState.filteredActs) {
+    const tr = getDecodedMercatorTrack(a);
+    if (!tr) continue;
+    if (tr.minLat < minLat) minLat = tr.minLat;
+    if (tr.maxLat > maxLat) maxLat = tr.maxLat;
+    if (tr.minLon < minLon) minLon = tr.minLon;
+    if (tr.maxLon > maxLon) maxLon = tr.maxLon;
+  }
+  if (minLat < Infinity) {
+    hmState.map.fitBounds([[minLat, minLon], [maxLat, maxLon]], { padding: [28, 28], maxZoom: 15 });
+  }
+}
+
+function centerHeatmapHome() {
+  if (!hmState.map) return;
+  hmState.map.setView([49.438, 18.789], 11);
+}
+
+function toggleHeatmapFullscreen() {
+  const shell = document.getElementById('hmMapShell');
+  if (!shell) return;
+  if (!document.fullscreenElement) {
+    shell.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+}
+document.addEventListener('fullscreenchange', () => {
+  const btn = document.getElementById('hmFullscreenBtn');
+  if (btn) btn.textContent = document.fullscreenElement ? '✕ Ukončiť celú obrazovku' : '⛶ Celá obrazovka';
+  if (hmState.map) {
+    setTimeout(() => {
+      hmState.map.invalidateSize();
+      if (hmState.canvasLayer) hmState.canvasLayer._redraw();
+    }, 100);
+  }
+});
+
+function ptSegDistSqPx(px, py, x1, y1, x2, y2) {
+  let dx = x2 - x1, dy = y2 - y1;
+  let t = 0;
+  if (dx !== 0 || dy !== 0) {
+    t = ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy);
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+  }
+  const cx = x1 + t * dx, cy = y1 + t * dy;
+  return (px - cx) * (px - cx) + (py - cy) * (py - cy);
+}
+
+function onHeatmapMapClick(e) {
+  if (!hmState.map || !hmState.filteredActs.length) return;
+  const zoom = hmState.map.getZoom();
+  const W = 256 * Math.pow(2, zoom);
+  const originPt = hmState.map.project(hmState.map.containerPointToLatLng([0, 0]), zoom);
+  const ox = originPt.x, oy = originPt.y;
+  const px = e.containerPoint.x, py = e.containerPoint.y;
+
+  const hitRadiusPx = 12;
+  const hitSq = hitRadiusPx * hitRadiusPx;
+  const padNorm = (hitRadiusPx + 4) / W;
+  const clickMx = (px + ox) / W;
+  const clickMy = (py + oy) / W;
+
+  const hits = [];
+  for (let i = 0; i < hmState.filteredActs.length; i++) {
+    const a = hmState.filteredActs[i];
+    const tr = getDecodedMercatorTrack(a);
+    if (!tr) continue;
+    if (clickMx < tr.minMx - padNorm || clickMx > tr.maxMx + padNorm || clickMy < tr.minMy - padNorm || clickMy > tr.maxMy + padNorm) continue;
+
+    let bestSq = Infinity;
+    const { mx, my, len } = tr;
+    let x1 = mx[0] * W - ox, y1 = my[0] * W - oy;
+    for (let j = 1; j < len; j++) {
+      const x2 = mx[j] * W - ox, y2 = my[j] * W - oy;
+      const dSq = ptSegDistSqPx(px, py, x1, y1, x2, y2);
+      if (dSq < bestSq) bestSq = dSq;
+      x1 = x2; y1 = y2;
+    }
+    if (bestSq <= hitSq) {
+      hits.push({ act: a, distSq: bestSq });
+    }
+  }
+
+  if (!hits.length) {
+    closeHeatmapInspector();
+    return;
+  }
+  hits.sort((a, b) => (a.distSq - b.distSq) || b.act.date.localeCompare(a.act.date));
+  hmState.clickMatches = hits.slice(0, 15).map(h => h.act);
+  hmState.highlightId = hmState.clickMatches[0].id;
+  document.getElementById('hmClearSelBtn').style.display = 'inline-flex';
+  renderHeatmapInspector();
+  if (hmState.canvasLayer) hmState.canvasLayer._redraw();
+}
+
+function renderHeatmapInspector() {
+  const box = document.getElementById('hmInspector');
+  if (!box) return;
+  if (!hmState.clickMatches.length) {
+    box.classList.remove('open');
+    return;
+  }
+  const rows = hmState.clickMatches.map(a => {
+    const cm = CAT_META[a.category] || CAT_META.other;
+    const isSel = a.id === hmState.highlightId;
+    const bikeObj = getBikeObj(a.bike);
+    return `<div class="hm-insp-item ${isSel ? 'selected' : ''}" onclick="selectHeatmapMatch('${a.id}')">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+        <span style="font-size:11px; color:#94a3b8; font-family:var(--mono);">${a.date}</span>
+        <span class="badge ${cm.cls}" style="font-size:10px; padding:1px 6px;">${cm.icon} ${cm.label}</span>
+      </div>
+      <div style="font-weight:700; font-size:13px; margin:2px 0;">
+        ${bikeObj ? `<span class="bike-dot" style="background:${bikeObj.color}"></span>` : ''}${esc(a.title)}
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:#cbd5e1; margin-top:3px;">
+        <span>${a.km ? fmtNum(a.km, 1) + ' km' : '—'} · ${a.elev ? fmtInt(a.elev) + ' m' : '—'} · ${a.sec ? fmtTime(a.sec) : '—'}</span>
+        <button type="button" class="sm" style="padding:2px 6px; font-size:11px;" onclick="event.stopPropagation(); openActivityModal('${a.id}')">✏️ Detail</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  box.innerHTML = `
+    <div class="hm-insp-head">
+      <strong style="font-size:12.5px;">📍 Trasy v tomto mieste (${hmState.clickMatches.length})</strong>
+      <button type="button" class="sm" style="padding:2px 6px;" onclick="closeHeatmapInspector()">✕</button>
+    </div>
+    ${rows}
+  `;
+  box.classList.add('open');
+}
+
+function selectHeatmapMatch(id) {
+  hmState.highlightId = id;
+  document.getElementById('hmClearSelBtn').style.display = 'inline-flex';
+  renderHeatmapInspector();
+  if (hmState.canvasLayer) hmState.canvasLayer._redraw();
+}
+
+function clearHeatmapHighlight() {
+  hmState.highlightId = null;
+  document.getElementById('hmClearSelBtn').style.display = 'none';
+  if (hmState.clickMatches.length) renderHeatmapInspector();
+  if (hmState.canvasLayer) hmState.canvasLayer._redraw();
+}
+
+function closeHeatmapInspector() {
+  hmState.clickMatches = [];
+  hmState.highlightId = null;
+  document.getElementById('hmClearSelBtn').style.display = 'none';
+  const box = document.getElementById('hmInspector');
+  if (box) box.classList.remove('open');
+  if (hmState.canvasLayer) hmState.canvasLayer._redraw();
+}
+
+function focusActivityOnHeatmap(actId) {
+  const act = state.db.activities.find(a => a.id === actId);
+  if (!act || !act.track) return;
+  closeModal('activityModal');
+  const p = parseDateParts(act.date);
+  hmState.years.add(p.y);
+  hmState.months.add(p.m);
+  hmState.cats.add(act.category);
+  hmState.initializedFilters = true;
+  hmState.highlightId = act.id;
+  hmState.clickMatches = [act];
+  switchView('heatmap');
+  setTimeout(() => {
+    document.getElementById('hmClearSelBtn').style.display = 'inline-flex';
+    renderHeatmapInspector();
+    const tr = getDecodedMercatorTrack(act);
+    if (tr && hmState.map) {
+      hmState.map.fitBounds([[tr.minLat, tr.minLon], [tr.maxLat, tr.maxLon]], { padding: [45, 45], maxZoom: 15 });
+    }
+  }, 140);
+}
 
 applyTheme(localStorage.getItem(LS_THEME_KEY) || 'dark');
 initDataLoad();
