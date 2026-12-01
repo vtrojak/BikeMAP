@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BikeMAP v0.9.2 — Digitálna cyklistická a outdoorová kronika</title>
+  <title>BikeMAP v1.0 — Digitálna cyklistická a outdoorová kronika</title>
   <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png" />
   <link rel="shortcut icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" sizes="512x512" href="./favicon.png" />
@@ -103,17 +103,29 @@
     nav.main-nav {
       background: var(--bg-elev);
       border-bottom: 1px solid var(--border);
-      padding: 0 18px;
-      display: flex; gap: 4px; overflow-x: auto;
+      padding: 7px 18px;
+      display: flex; flex-direction: column; gap: 5px;
     }
+    .nav-row {
+      display: grid; gap: 6px; width: 100%;
+    }
+    .nav-row.row-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .nav-row.row-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .nav-tab {
-      background: transparent; border: none; color: var(--text-muted);
-      padding: 11px 14px; font-size: 13px; font-weight: 600;
-      cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap;
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted);
+      padding: 7px 10px; font-size: 12.5px; font-weight: 600; border-radius: 7px;
+      cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      justify-content: center; text-align: center;
       transition: all 0.15s;
     }
-    .nav-tab:hover { color: var(--text); background: var(--bg-hover); }
-    .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .nav-tab:hover { color: var(--text); background: var(--bg-hover); border-color: var(--accent); }
+    .nav-tab.active {
+      color: #fff; background: var(--accent); border-color: var(--accent);
+      box-shadow: 0 2px 8px rgba(56, 189, 248, 0.28);
+    }
+    @media (max-width: 1120px) {
+      .nav-tab { font-size: 11.5px; padding: 6px 6px; }
+    }
 
     /* Buttons & Inputs */
     button, .btn {
@@ -615,6 +627,157 @@
       padding: 12px 14px; margin-bottom: 10px; font-size: 13px;
     }
     .pwa-step-box strong { color: var(--text); }
+
+    /* v1.0 Mobile Responsive Navigation, Bottom Bar & 3x3 Sheet */
+    .brand-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .mobile-quick-btns { display: none; align-items: center; gap: 6px; }
+    .mobile-bottom-nav { display: none; }
+    .mobile-nav-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.58); z-index: 88;
+      display: none; backdrop-filter: blur(2px);
+    }
+    .mobile-nav-backdrop.open { display: block; }
+    .mobile-nav-sheet {
+      position: fixed; left: 10px; right: 10px;
+      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      z-index: 90; background: var(--bg-elev); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; box-shadow: 0 18px 44px rgba(0,0,0,0.55);
+      display: none;
+    }
+    .mobile-nav-sheet.open { display: block; }
+    .mobile-sheet-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px;
+    }
+    .mobile-sheet-item {
+      flex-direction: column; justify-content: center; align-items: center; text-align: center;
+      padding: 10px 6px; gap: 4px; font-size: 11.5px; font-weight: 700;
+      border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border);
+      color: var(--text); min-height: 66px;
+    }
+    .mobile-sheet-item .msi-ico { font-size: 18px; line-height: 1; }
+    .mobile-sheet-item.active {
+      background: var(--accent-soft); border-color: var(--accent); color: var(--accent);
+    }
+
+    @media (max-width: 768px) {
+      header.topbar { padding: 8px 12px; gap: 8px; flex-direction: column; align-items: stretch; }
+      .brand-bar { width: 100%; }
+      .brand { font-size: 16px; gap: 6px; }
+      .install-btn { padding: 3px 8px; font-size: 11px; }
+      .mobile-quick-btns { display: inline-flex; }
+      .topbar-actions {
+        display: none; width: 100%; padding-top: 8px; border-top: 1px solid var(--border);
+        gap: 6px;
+      }
+      .topbar-actions.mobile-open { display: flex; }
+      .topbar-actions .sync-pill { width: 100%; justify-content: center; }
+      nav.main-nav { display: none; }
+      main.container { padding: 12px 10px calc(80px + env(safe-area-inset-bottom, 0px)); }
+      .hm-map-shell { height: 58vh; min-height: 380px; }
+      #toast { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); right: 12px; left: 12px; text-align: center; }
+
+      .mobile-bottom-nav {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 85;
+        background: var(--bg-elev); border-top: 1px solid var(--border);
+        display: grid; grid-template-columns: repeat(5, 1fr);
+        padding: 4px 4px calc(5px + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.35);
+      }
+      .mb-item {
+        background: transparent; border: none; border-radius: 8px;
+        color: var(--text-muted); padding: 5px 2px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        font-size: 10.5px; font-weight: 700; cursor: pointer;
+      }
+      .mb-item .mb-ico { font-size: 17px; line-height: 1.1; }
+      .mb-item:hover { background: transparent; border-color: transparent; color: var(--text); }
+      .mb-item.active { color: var(--accent); background: var(--accent-soft); }
+    }
+
+    /* v1.0 Season Forecast, Eddington, Universal Explorer & Annual Recap */
+    .forecast-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px; margin-bottom: 12px;
+    }
+    .fc-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .fc-box.highlight {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.10), rgba(34, 197, 94, 0.12));
+    }
+    .fc-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.45px; color: var(--text-muted); font-weight: 700; }
+    .fc-val { font-size: 20px; font-weight: 800; font-family: var(--mono); }
+    .fc-sub { font-size: 11px; color: var(--text-muted); }
+
+    .time-machine-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      padding: 8px 12px; margin-bottom: 12px;
+      background: var(--bg); border: 1px dashed var(--border); border-radius: 8px;
+      font-size: 12.5px;
+    }
+    .time-machine-bar input[type="range"] {
+      flex: 1; min-width: 180px; padding: 0; border: none; background: transparent;
+      accent-color: var(--accent); cursor: pointer;
+    }
+
+    .edd-hero {
+      display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; margin-bottom: 14px;
+    }
+    .edd-big-card {
+      min-width: 210px; flex: 0 0 230px;
+      background: linear-gradient(145deg, rgba(2,132,199,0.22), rgba(34,197,94,0.16));
+      border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 12px;
+      padding: 16px; display: flex; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center;
+    }
+    .edd-num {
+      font-size: 54px; font-weight: 900; font-family: var(--mono); line-height: 1;
+      background: linear-gradient(135deg, #38bdf8, #22c55e);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .preset-bar {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
+    }
+    .preset-btn {
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    }
+    .preset-btn.active {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .exp-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 8px; margin-bottom: 10px;
+    }
+
+    .recap-banner {
+      background: linear-gradient(135deg, rgba(2,132,199,0.20), rgba(34,197,94,0.14), rgba(168,85,247,0.12));
+      border: 1px solid rgba(56,189,248,0.4); border-radius: 12px;
+      padding: 16px 18px; margin-bottom: 14px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .delta-pill {
+      display: inline-block; font-size: 11px; font-weight: 700; font-family: var(--mono);
+      padding: 1px 6px; border-radius: 999px; margin-left: 4px;
+    }
+    .delta-pill.up { background: var(--green-soft); color: var(--green); }
+    .delta-pill.down { background: var(--red-soft); color: var(--red); }
+    .delta-pill.flat { background: var(--bg); color: var(--text-muted); border: 1px solid var(--border); }
+    .sport-bar-strip {
+      display: flex; height: 14px; border-radius: 999px; overflow: hidden;
+      background: var(--bg); border: 1px solid var(--border); margin: 8px 0;
+    }
+    .moment-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
+      padding: 11px 13px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .moment-card.clickable { cursor: pointer; transition: border-color 0.14s, background 0.14s; }
+    .moment-card.clickable:hover { border-color: var(--accent); background: var(--bg-hover); }
   </style>
 </head>
 <body>
@@ -623,14 +786,20 @@
 <div id="toast"></div>
 
 <header class="topbar">
-  <div class="brand">
-    <img src="./favicon.png" alt="BikeMAP" class="brand-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
-    <span style="display:none; font-size:20px;">🚴</span>
-    <span>BikeMAP</span>
-    <span class="brand-badge">v0.9.2</span>
-    <button id="pwaInstallBtn" class="install-btn" onclick="triggerPwaInstall()" title="Inštalovať BikeMAP ako aplikáciu na plochu PC / mobilu">📲 Inštalovať</button>
+  <div class="brand-bar">
+    <div class="brand">
+      <img src="./favicon.png" alt="BikeMAP" class="brand-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+      <span style="display:none; font-size:20px;">🚴</span>
+      <span>BikeMAP</span>
+      <span class="brand-badge">v1.0</span>
+      <button id="pwaInstallBtn" class="install-btn" onclick="triggerPwaInstall()" title="Inštalovať BikeMAP ako aplikáciu na plochu PC / mobilu">📲 Inštalovať</button>
+    </div>
+    <div class="mobile-quick-btns">
+      <button class="sm primary" onclick="openActivityModal()" title="Nová aktivita / GPX / FIT">+ Aktivita</button>
+      <button class="sm" id="mobileActionsToggle" onclick="toggleMobileTopActions()" title="Zobraziť nástroje (Garmin, JSON, CSV, Téma)">⚙️</button>
+    </div>
   </div>
-  <div class="topbar-actions">
+  <div class="topbar-actions" id="topbarActions">
     <span id="syncPill" class="sync-pill empty"><span class="dot"></span><span id="syncText">Bez dát</span></span>
     <button class="primary" onclick="openActivityModal()">+ Nová aktivita / GPX / FIT</button>
     <button class="garmin-btn" onclick="openGarminImportModal()" title="Hromadný import z Garmin archívu (JSON, .fit, .zip)">⌚ Garmin Import</button>
@@ -643,14 +812,19 @@
 <input type="file" id="hiddenJsonInput" accept=".json" style="display:none" />
 
 <nav class="main-nav">
-  <button class="nav-tab active" data-view="overview" onclick="switchView('overview')">1. Prehľad &amp; Ciele (RIDE)</button>
-  <button class="nav-tab" data-view="diary" onclick="switchView('diary')">2. Mesačný denník (JAN–DEC)</button>
-  <button class="nav-tab" data-view="compare" onclick="switchView('compare')">3. Sezónne porovnanie (KM / Y / D)</button>
-  <button class="nav-tab" data-view="weeks" onclick="switchView('weeks')">4. Týždne (W)</button>
-  <button class="nav-tab" data-view="avg" onclick="switchView('avg')">5. Priemery &amp; Intenzita (AVG)</button>
-  <button class="nav-tab" data-view="yearprofile" onclick="switchView('yearprofile')">6. Ročný profil (11–27+)</button>
-  <button class="nav-tab" data-view="extras" onclick="switchView('extras')">7. Ostatné športy, Garáž &amp; Hľadanie</button>
-  <button class="nav-tab" data-view="heatmap" onclick="switchView('heatmap')">8. Mapa trás &amp; Heatmapa</button>
+  <div class="nav-row row-5">
+    <button class="nav-tab active" data-view="overview" onclick="switchView('overview')">1. Prehľad &amp; Ciele (RIDE)</button>
+    <button class="nav-tab" data-view="diary" onclick="switchView('diary')">2. Mesačný denník (JAN–DEC)</button>
+    <button class="nav-tab" data-view="compare" onclick="switchView('compare')">3. Sezónne porovnanie (KM/Y/D)</button>
+    <button class="nav-tab" data-view="weeks" onclick="switchView('weeks')">4. Týždne (W)</button>
+    <button class="nav-tab" data-view="avg" onclick="switchView('avg')">5. Priemery &amp; Intenzita (AVG)</button>
+  </div>
+  <div class="nav-row row-4">
+    <button class="nav-tab" data-view="yearprofile" onclick="switchView('yearprofile')">6. Ročný profil (11–27+)</button>
+    <button class="nav-tab" data-view="extras" onclick="switchView('extras')">7. Ostatné športy, Garáž &amp; Hľadanie</button>
+    <button class="nav-tab" data-view="heatmap" onclick="switchView('heatmap')">8. Mapa trás &amp; Heatmapa</button>
+    <button class="nav-tab" data-view="records" onclick="switchView('records')">9. Rekordy, Eddington &amp; Bilancia</button>
+  </div>
 </nav>
 
 <main class="container">
@@ -701,6 +875,37 @@
         </div>
       </div>
       <div class="grid-2" id="goalsContent"></div>
+    </div>
+
+    <div class="card" id="forecastCard">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">🔮 Inteligentná predikcia sezóny</h3>
+          <div class="card-sub">Sezónne vážený model z tvojej historickej krivky nájazdu P(d), mediánového dojazdu a 45-dňovej formy</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <select id="forecastYearSelect" onchange="onForecastYearChange()" title="Rok pre predikciu"></select>
+          <select id="forecastRefSelect" onchange="renderSeasonForecast()" title="Referenčné minulé sezóny pre sezónnu krivku">
+            <option value="last5" selected>Referencia: Posledných 5 ukončených</option>
+            <option value="last3">Referencia: Posledné 3 ukončené</option>
+            <option value="all">Referencia: Všetky ukončené roky</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="time-machine-bar">
+        <label class="flag-check" style="margin:0; background:var(--bg-card);">
+          <input type="checkbox" id="fcTimeMachineToggle" onchange="onForecastTimeMachineToggle()" />
+          <span>⏱️ Stroj času (simulácia dňa)</span>
+        </label>
+        <input type="range" id="fcDaySlider" min="15" max="366" value="180" oninput="onForecastSliderInput(this.value)" />
+        <strong id="fcDayLabel" style="font-family:var(--mono); min-width:110px; text-align:right;">—</strong>
+        <button class="sm" id="fcResetTodayBtn" onclick="resetForecastToToday()" title="Vrátiť na dnešný dátum">Dnes</button>
+      </div>
+
+      <div class="forecast-strip" id="forecastKpis"></div>
+      <div class="card-sub" id="forecastBreakdown" style="margin-bottom:10px; line-height:1.55;"></div>
+      <div class="chart-box"><canvas id="ch_season_forecast"></canvas></div>
     </div>
 
     <div class="grid-2">
@@ -1181,6 +1386,163 @@
       <span id="hmRenderPerf" class="muted" style="font-family:var(--mono);"></span>
     </div>
   </section>
+
+  <!-- VIEW 9: RECORDS, EDDINGTON, UNIVERSAL EXPLORER & ANNUAL RECAP (v1.0) -->
+  <section id="view-records" class="view">
+    <div class="subtabs">
+      <button class="subtab active" data-rsub="edd_exp" onclick="switchRecordsSub('edd_exp')">🏆 Eddington, Prieskumník &amp; TOP</button>
+      <button class="subtab" data-rsub="recap" onclick="switchRecordsSub('recap')">🎬 Ročná bilancia sezóny</button>
+    </div>
+
+    <!-- SUBTAB 1: EDDINGTON + HALL OF FAME + UNIVERSAL EXPLORER -->
+    <div id="records-edd-exp">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">📐 Eddingtonovo číslo (E) a plánovač postupu</h3>
+            <div class="card-sub">Najväčšie celé číslo E, pre ktoré máš aspoň E dní (alebo jázd) s nájazdom ≥ E km</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            <select id="eddScopeSelect" onchange="renderEddingtonSection()">
+              <option value="bike_all">🚴 Všetky cyklo (vonkajšie)</option>
+              <option value="bike_mtb">🚵 Len MTB bicykle</option>
+              <option value="bike_road">🚴 Len Cestný bicykel</option>
+              <option value="hike">🥾 Turistika</option>
+            </select>
+            <select id="eddModeSelect" onchange="renderEddingtonSection()">
+              <option value="daily">Režim: Denné súčty (štandard)</option>
+              <option value="single">Režim: Jednotlivé jazdy</option>
+            </select>
+          </div>
+        </div>
+        <div class="edd-hero" id="eddHeroBox"></div>
+        <div class="grid-2">
+          <div>
+            <h4 style="margin:0 0 8px; font-size:13px; color:var(--text-muted); text-transform:uppercase;">🎯 Koľko chýba na ďalšiu úroveň</h4>
+            <div class="table-wrap" id="eddNextTableWrap"></div>
+          </div>
+          <div>
+            <h4 style="margin:0 0 8px; font-size:13px; color:var(--text-muted); text-transform:uppercase;">📊 Ročné Eddingtonovo číslo po sezónach</h4>
+            <div class="chart-box short"><canvas id="ch_edd_years"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">🏅 Sieň slávy — Agregované rekordy a série</h3>
+            <div class="card-sub">Rekordné obdobia a najdlhšie nepretržité série aktívnych dní naprieč celou kronikou</div>
+          </div>
+        </div>
+        <div class="kpi-grid" id="aggRecordsKpis" style="margin-bottom:0;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">🔎 Univerzálny prieskumník všetkých aktivít &amp; TOP rebríčky</h3>
+            <div class="card-sub">Kombinuj športy, roky, typ bicykla aj rozsahy metrík — triedenie vždy pracuje nad celou vyfiltrovanou databázou</div>
+          </div>
+          <button class="sm" onclick="resetExplorerFilters()">🔄 Reset filtrov</button>
+        </div>
+
+        <div class="preset-bar" id="expPresetBar">
+          <button class="preset-btn" data-epreset="longest" onclick="applyExplorerPreset('longest')">📏 Najdlhšie</button>
+          <button class="preset-btn" data-epreset="climb" onclick="applyExplorerPreset('climb')">⛰️ Najväčšie prevýšenie</button>
+          <button class="preset-btn" data-epreset="steep" onclick="applyExplorerPreset('steep')">📐 Najstrmšie (≥ 20 km)</button>
+          <button class="preset-btn" data-epreset="fastest" onclick="applyExplorerPreset('fastest')">⚡ Najrýchlejšie (≥ 30 km)</button>
+          <button class="preset-btn" data-epreset="maxspd" onclick="applyExplorerPreset('maxspd')">🚀 Najvyššia max. rýchlosť</button>
+          <button class="preset-btn" data-epreset="maxelev" onclick="applyExplorerPreset('maxelev')">🏔️ Najvyššie n. m.</button>
+          <button class="preset-btn" data-epreset="longest_time" onclick="applyExplorerPreset('longest_time')">⏱️ Najdlhší čas</button>
+          <button class="preset-btn" data-epreset="hr" onclick="applyExplorerPreset('hr')">❤️ Najvyšší priem. tep</button>
+          <button class="preset-btn" data-epreset="coldest" onclick="applyExplorerPreset('coldest')">🥶 Najchladnejšie</button>
+          <button class="preset-btn" data-epreset="hottest" onclick="applyExplorerPreset('hottest')">🥵 Najteplejšie</button>
+        </div>
+
+        <div class="hm-filter-row" style="border-top:1px dashed var(--border); margin-bottom:10px;">
+          <span class="hm-row-label">Športy:</span>
+          <div id="expCatChips" style="display:flex; flex-wrap:wrap; gap:5px;"></div>
+          <div style="margin-left:auto; display:flex; gap:5px; flex-wrap:wrap;">
+            <button class="sm" onclick="setExpCatPreset('all')">Všetky</button>
+            <button class="sm" onclick="setExpCatPreset('bike')">Len Cyklo</button>
+            <button class="sm" onclick="setExpCatPreset('outdoor')">Cyklo + Pešo</button>
+          </div>
+        </div>
+
+        <div class="exp-grid">
+          <div class="field" style="grid-column: span 2;"><label>Hľadať text</label><input id="expText" placeholder="Názov trasy, poznámka, dátum..." oninput="renderExplorer(true)" /></div>
+          <div class="field"><label>Rok</label><select id="expYear" onchange="renderExplorer(true)"></select></div>
+          <div class="field"><label>Mesiac</label>
+            <select id="expMonth" onchange="renderExplorer(true)">
+              <option value="all">Všetky mesiace</option>
+              <option value="1">Január</option><option value="2">Február</option><option value="3">Marec</option>
+              <option value="4">Apríl</option><option value="5">Máj</option><option value="6">Jún</option>
+              <option value="7">Júl</option><option value="8">August</option><option value="9">September</option>
+              <option value="10">Október</option><option value="11">November</option><option value="12">December</option>
+            </select>
+          </div>
+          <div class="field"><label>Typ bicykla</label>
+            <select id="expBikeType" onchange="renderExplorer(true)">
+              <option value="all">Všetky typy</option>
+              <option value="mtb">🚵 MTB</option>
+              <option value="road">🚴 Cestný</option>
+              <option value="ebike">⚡ E-bike</option>
+              <option value="indoor">🔥 Indoor</option>
+            </select>
+          </div>
+          <div class="field"><label>Bicykel</label><select id="expBike" onchange="renderExplorer(true)"></select></div>
+          <div class="field"><label>Parťák</label><select id="expPartner" onchange="renderExplorer(true)"></select></div>
+          <div class="field"><label>Príznak</label>
+            <select id="expFlag" onchange="renderExplorer(true)">
+              <option value="">Bez obmedzenia</option>
+              <option value="century">100+ km etapa</option>
+              <option value="hasTrack">🗺️ S mapovou stopou</option>
+              <option value="noTrack">Bez mapovej stopy</option>
+              <option value="camera">Záznam kamerou (●)</option>
+              <option value="reverse">Protismer (®)</option>
+              <option value="newArea">Nová lokalita</option>
+              <option value="twoPeaks1200">2 tisícky / 1200+ m</option>
+              <option value="autoBike">Auto-bike výlet</option>
+              <option value="race">Preteky / akcia</option>
+              <option value="medal">S medailou</option>
+              <option value="hasGarmin">⌚ Spárované s Garminom</option>
+            </select>
+          </div>
+          <div class="field"><label>Min km</label><input type="number" step="1" id="expMinKm" placeholder="0" oninput="renderExplorer(true)" /></div>
+          <div class="field"><label>Max km</label><input type="number" step="1" id="expMaxKm" placeholder="∞" oninput="renderExplorer(true)" /></div>
+          <div class="field"><label>Min m prev.</label><input type="number" step="50" id="expMinElev" placeholder="0" oninput="renderExplorer(true)" /></div>
+          <div class="field"><label>Min °C</label><input type="number" step="1" id="expMinTemp" placeholder="-20" oninput="renderExplorer(true)" /></div>
+          <div class="field"><label>Max °C</label><input type="number" step="1" id="expMaxTemp" placeholder="45" oninput="renderExplorer(true)" /></div>
+        </div>
+
+        <div class="kpi-grid" id="expKpis" style="margin-top:8px; margin-bottom:10px;"></div>
+        <div class="table-wrap" id="expTableWrap"></div>
+        <div id="expLoadMoreWrap" style="margin-top:10px; display:none; justify-content:center; gap:8px;">
+          <button class="sm" id="expLoadMoreBtn" onclick="loadMoreExplorerRows()">Zobraziť ďalších 100</button>
+          <button class="sm" onclick="showAllExplorerRows()">Zobraziť všetky výsledky</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUBTAB 2: ANNUAL SEASON RECAP -->
+    <div id="records-recap" style="display:none;">
+      <div class="card" style="padding:12px 16px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+          <div>
+            <h3 class="card-title">🎬 Ročná bilancia sezóny („Sezóna v skratke“)</h3>
+            <div class="card-sub">Kompletné zhrnutie vybraného roka s medziročným porovnaním a exportom grafickej karty</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <strong>Rok:</strong>
+            <select id="recapYearSelect" onchange="onRecapYearChange()"></select>
+            <button class="sm primary" onclick="exportRecapPng()">📸 Uložiť kartu ako PNG</button>
+          </div>
+        </div>
+      </div>
+      <div id="recapContent"></div>
+    </div>
+  </section>
 </main>
 
 <!-- ACTIVITY MODAL (NEW / EDIT / GPX ENRICHMENT) -->
@@ -1500,6 +1862,33 @@
   </div>
 </div>
 
+<!-- MOBILE BOTTOM NAVIGATION BAR & 3x3 SHEET (v1.0) -->
+<div id="mobileNavBackdrop" class="mobile-nav-backdrop" onclick="closeMobileNavSheet()"></div>
+<div id="mobileNavSheet" class="mobile-nav-sheet">
+  <div style="display:flex; align-items:center; justify-content:space-between;">
+    <strong style="font-size:13px;">🧭 Všetky sekcie BikeMAP (1 – 9)</strong>
+    <button class="sm" onclick="closeMobileNavSheet()">✕</button>
+  </div>
+  <div class="mobile-sheet-grid">
+    <button class="mobile-sheet-item" data-mview="overview" onclick="switchView('overview')"><span class="msi-ico">🏠</span><span>1. Prehľad</span></button>
+    <button class="mobile-sheet-item" data-mview="diary" onclick="switchView('diary')"><span class="msi-ico">📅</span><span>2. Denník</span></button>
+    <button class="mobile-sheet-item" data-mview="compare" onclick="switchView('compare')"><span class="msi-ico">📈</span><span>3. Porovnanie</span></button>
+    <button class="mobile-sheet-item" data-mview="weeks" onclick="switchView('weeks')"><span class="msi-ico">🗓️</span><span>4. Týždne</span></button>
+    <button class="mobile-sheet-item" data-mview="avg" onclick="switchView('avg')"><span class="msi-ico">⚡</span><span>5. Priemery</span></button>
+    <button class="mobile-sheet-item" data-mview="yearprofile" onclick="switchView('yearprofile')"><span class="msi-ico">📊</span><span>6. Ročný profil</span></button>
+    <button class="mobile-sheet-item" data-mview="extras" onclick="switchView('extras')"><span class="msi-ico">🚲</span><span>7. Športy &amp; Garáž</span></button>
+    <button class="mobile-sheet-item" data-mview="heatmap" onclick="switchView('heatmap')"><span class="msi-ico">🗺️</span><span>8. Heatmapa</span></button>
+    <button class="mobile-sheet-item" data-mview="records" onclick="switchView('records')"><span class="msi-ico">🏆</span><span>9. Rekordy</span></button>
+  </div>
+</div>
+<nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobilná navigácia">
+  <button class="mb-item active" data-bview="overview" onclick="switchView('overview')"><span class="mb-ico">🏠</span><span>Prehľad</span></button>
+  <button class="mb-item" data-bview="diary" onclick="switchView('diary')"><span class="mb-ico">📅</span><span>Denník</span></button>
+  <button class="mb-item" data-bview="heatmap" onclick="switchView('heatmap')"><span class="mb-ico">🗺️</span><span>Mapa</span></button>
+  <button class="mb-item" data-bview="records" onclick="switchView('records')"><span class="mb-ico">🏆</span><span>Rekordy</span></button>
+  <button class="mb-item" id="mbMoreBtn" onclick="toggleMobileNavSheet()"><span class="mb-ico">☰</span><span>Viac</span></button>
+</nav>
+
 <script>
 /* ============================================================================
    1. CONSTANTS, DEFAULT SCHEMA & STATE
@@ -1536,7 +1925,7 @@ const MONTH_PALETTE = [
 
 function createEmptyDb() {
   return {
-    meta: { version: '0.9.2', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
+    meta: { version: '1.0', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
     catalogs: {
       bikes: [
         { id: 'comp1998',  name: 'Comp 1998',              type: 'mtb',    year: 1998, color: '#94a3b8' },
@@ -1601,6 +1990,14 @@ const state = {
   profileYear: new Date().getFullYear(),
   goalsYear: new Date().getFullYear(),
   garageYear: new Date().getFullYear(),
+  forecastYear: new Date().getFullYear(),
+  forecastSimDay: null,
+  recordsSub: 'edd_exp',
+  recapYear: new Date().getFullYear(),
+  explorerCats: new Set(SPORT_ORDER),
+  explorerSort: { col: 'date', dir: 'desc' },
+  explorerLimit: 100,
+  explorerPreset: '',
   charts: {},
   pendingGpx: null,
   storageBackend: 'IDB',
@@ -1736,7 +2133,7 @@ function refreshDbSizeEstimate() {
 
 function persistLocal(incrementDirty = false) {
   if (incrementDirty) state.dirtyCount++;
-  state.db.meta.version = '0.9.2';
+  state.db.meta.version = '1.0';
   state.db.meta.updatedAt = new Date().toISOString();
   try { localStorage.setItem(LS_DIRTY_KEY, String(state.dirtyCount)); } catch (e) {}
   refreshDbSizeEstimate();
@@ -2212,6 +2609,9 @@ function afterDbLoaded() {
   state.profileYear = latestActive;
   state.goalsYear = latestActive;
   state.garageYear = latestActive;
+  state.forecastYear = latestActive;
+  state.forecastSimDay = null;
+  state.recapYear = latestActive;
   state.multiHeatmapYear = latestActive;
   resetHeatmapFilterDefaults();
   giState.dupBannerDismissed = false;
@@ -2270,6 +2670,12 @@ function switchView(v) {
   state.view = v;
   document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.view === v));
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'view-' + v));
+  document.querySelectorAll('.mobile-sheet-item').forEach(b => b.classList.toggle('active', b.dataset.mview === v));
+  const directMobile = ['overview', 'diary', 'heatmap', 'records'];
+  document.querySelectorAll('.mb-item[data-bview]').forEach(b => b.classList.toggle('active', b.dataset.bview === v));
+  const moreBtn = document.getElementById('mbMoreBtn');
+  if (moreBtn) moreBtn.classList.toggle('active', !directMobile.includes(v));
+  closeMobileNavSheet();
   const showBar = ['overview', 'compare', 'weeks', 'avg'].includes(v);
   document.getElementById('globalYearBar').style.display = showBar ? 'flex' : 'none';
   renderCurrentView();
@@ -2284,6 +2690,7 @@ function renderCurrentView() {
   else if (state.view === 'yearprofile') renderYearProfile();
   else if (state.view === 'extras') renderExtras();
   else if (state.view === 'heatmap') renderHeatmapView();
+  else if (state.view === 'records') renderRecordsView();
 }
 
 /* ============================================================================
@@ -2315,6 +2722,7 @@ function renderOverview() {
   const gSel = document.getElementById('goalsYearSelect');
   gSel.innerHTML = [...years].reverse().map(y => `<option value="${y}" ${y === state.goalsYear ? 'selected' : ''}>${y}</option>`).join('');
   renderGoalsPanel(an);
+  renderSeasonForecast(an);
 
   const selYears = getSelectedYearsSorted();
   const latestActY = getLatestActiveYear();
@@ -3810,6 +4218,19 @@ function populateStaticSelects() {
   document.getElementById('actPartners').innerHTML = partners.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
   document.getElementById('qPartner').innerHTML = `<option value="">Všetci parťáci</option>` + partners.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
   document.getElementById('qPartner').value = curQPartner;
+
+  const expBikeEl = document.getElementById('expBike');
+  if (expBikeEl) {
+    const curEB = expBikeEl.value;
+    expBikeEl.innerHTML = `<option value="">Všetky bicykle</option>` + bikes.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('');
+    expBikeEl.value = curEB;
+  }
+  const expPartEl = document.getElementById('expPartner');
+  if (expPartEl) {
+    const curEP = expPartEl.value;
+    expPartEl.innerHTML = `<option value="">Všetci parťáci</option>` + partners.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+    expPartEl.value = curEP;
+  }
 
   const titles = [...new Set(state.db.activities.map(a => a.title).filter(Boolean))].sort();
   document.getElementById('routeSuggestions').innerHTML = titles.slice(0, 800).map(t => `<option value="${esc(t)}"></option>`).join('');
@@ -7614,6 +8035,21 @@ document.addEventListener('click', e => {
     return;
   }
 
+  // 1b. Native full-dataset sort: Universal Explorer (View 9)
+  if (nativeMode === 'explorer') {
+    const key = th.getAttribute('data-sort-key');
+    if (!key) return;
+    const cur = state.explorerSort || { col: 'date', dir: 'desc' };
+    const ascDefaults = ['title', 'category'];
+    const nextDir = (cur.col === key)
+      ? (cur.dir === 'asc' ? 'desc' : 'asc')
+      : (ascDefaults.includes(key) ? 'asc' : 'desc');
+    state.explorerSort = { col: key, dir: nextDir };
+    state.explorerPreset = '';
+    renderExplorer(false);
+    return;
+  }
+
   // 2. Native full-dataset sort: Heatmap Routes Modal
   if (nativeMode === 'hmModal') {
     const key = th.getAttribute('data-sort-key');
@@ -7818,6 +8254,1163 @@ function downloadPwaSupportFile(kind) {
 }
 
 updatePwaInstallBtn();
+
+
+/* ============================================================================
+   24. MOBILE NAV, SEASON FORECAST, EDDINGTON, UNIVERSAL EXPLORER & RECAP (v1.0)
+   ============================================================================ */
+
+/* --- 24.1 Mobile Navigation Controls --- */
+function toggleMobileTopActions() {
+  const el = document.getElementById('topbarActions');
+  const btn = document.getElementById('mobileActionsToggle');
+  if (!el) return;
+  const open = el.classList.toggle('mobile-open');
+  if (btn) btn.classList.toggle('primary', open);
+}
+function toggleMobileNavSheet() {
+  const sh = document.getElementById('mobileNavSheet');
+  const bd = document.getElementById('mobileNavBackdrop');
+  if (!sh || !bd) return;
+  const open = !sh.classList.contains('open');
+  sh.classList.toggle('open', open);
+  bd.classList.toggle('open', open);
+}
+function closeMobileNavSheet() {
+  document.getElementById('mobileNavSheet')?.classList.remove('open');
+  document.getElementById('mobileNavBackdrop')?.classList.remove('open');
+}
+
+/* --- 24.2 Intelligent Season Forecast (Seasonal Curve P(d) + Form + Corridor) --- */
+const ALIGNED_MONTH_LENS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+function alignedDoyToLabel(doy) {
+  let rem = Math.max(1, Math.min(366, Math.round(doy)));
+  for (let m = 0; m < 12; m++) {
+    if (rem <= ALIGNED_MONTH_LENS[m]) {
+      return `${rem}. ${MONTHS_SHORT[m].toLowerCase()}`;
+    }
+    rem -= ALIGNED_MONTH_LENS[m];
+  }
+  return '31. dec';
+}
+
+function alignedDoyToFullLabel(doy) {
+  let rem = Math.max(1, Math.min(366, Math.round(doy)));
+  for (let m = 0; m < 12; m++) {
+    if (rem <= ALIGNED_MONTH_LENS[m]) {
+      return `${rem}. ${MONTHS_FULL[m]}`;
+    }
+    rem -= ALIGNED_MONTH_LENS[m];
+  }
+  return '31. December';
+}
+
+function calcMedian(arr) {
+  if (!arr || !arr.length) return 0;
+  const s = [...arr].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+function getDefaultForecastDayForYear(y) {
+  const now = new Date();
+  const curY = now.getFullYear();
+  if (y === curY) {
+    return getAlignedDoy(now.getMonth() + 1, now.getDate());
+  }
+  if (y > curY) return 15;
+  // For past completed seasons default to July 15 (mid-season backtest demo)
+  return getAlignedDoy(7, 15);
+}
+
+function onForecastYearChange() {
+  state.forecastYear = Number(document.getElementById('forecastYearSelect').value);
+  const nowY = new Date().getFullYear();
+  const tmToggle = document.getElementById('fcTimeMachineToggle');
+  if (state.forecastYear !== nowY) {
+    if (tmToggle) tmToggle.checked = true;
+    state.forecastSimDay = getDefaultForecastDayForYear(state.forecastYear);
+  } else {
+    if (tmToggle) tmToggle.checked = false;
+    state.forecastSimDay = null;
+  }
+  renderSeasonForecast();
+}
+
+function onForecastTimeMachineToggle() {
+  const checked = document.getElementById('fcTimeMachineToggle')?.checked;
+  if (checked) {
+    const sl = document.getElementById('fcDaySlider');
+    state.forecastSimDay = Number(sl?.value) || getDefaultForecastDayForYear(state.forecastYear);
+  } else {
+    state.forecastSimDay = null;
+  }
+  renderSeasonForecast();
+}
+
+function onForecastSliderInput(val) {
+  const tmToggle = document.getElementById('fcTimeMachineToggle');
+  if (tmToggle) tmToggle.checked = true;
+  state.forecastSimDay = Number(val) || 180;
+  renderSeasonForecast();
+}
+
+function resetForecastToToday() {
+  const now = new Date();
+  const curY = now.getFullYear();
+  const activeYears = getActiveBikeYears();
+  if (activeYears.includes(curY)) state.forecastYear = curY;
+  const tmToggle = document.getElementById('fcTimeMachineToggle');
+  if (tmToggle) tmToggle.checked = false;
+  state.forecastSimDay = null;
+  renderSeasonForecast();
+}
+
+function renderSeasonForecast(anArg) {
+  const card = document.getElementById('forecastCard');
+  if (!card) return;
+  const an = anArg || computeBikeAnalytics();
+  const years = an.years;
+  const activeYears = getActiveBikeYears();
+  const sel = document.getElementById('forecastYearSelect');
+  if (!years.includes(state.forecastYear)) state.forecastYear = getLatestActiveYear();
+  sel.innerHTML = [...years].reverse().map(y => `<option value="${y}" ${y === state.forecastYear ? 'selected' : ''}>Sezóna ${y}</option>`).join('');
+
+  const targetY = state.forecastYear;
+  const now = new Date();
+  const curCalY = now.getFullYear();
+  const todayDoy = getAlignedDoy(now.getMonth() + 1, now.getDate());
+  const isSimMode = document.getElementById('fcTimeMachineToggle')?.checked || targetY !== curCalY;
+  if (targetY !== curCalY && state.forecastSimDay === null) {
+    state.forecastSimDay = getDefaultForecastDayForYear(targetY);
+    const tm = document.getElementById('fcTimeMachineToggle');
+    if (tm) tm.checked = true;
+  }
+
+  const refDoy = isSimMode
+    ? Math.max(15, Math.min(366, state.forecastSimDay || getDefaultForecastDayForYear(targetY)))
+    : Math.max(1, Math.min(366, todayDoy));
+
+  const sl = document.getElementById('fcDaySlider');
+  if (sl) sl.value = String(refDoy);
+  const lblEl = document.getElementById('fcDayLabel');
+  if (lblEl) lblEl.textContent = `${alignedDoyToFullLabel(refDoy)} ${targetY}`;
+
+  // Pick reference completed seasons (exclude targetY, future years, and seasons < 100 km)
+  const refMode = document.getElementById('forecastRefSelect')?.value || 'last5';
+  const completedPool = activeYears.filter(y => y !== targetY && y < curCalY && (an.byYear[y]?.km || 0) >= 100);
+  // Fallback if all years are >= curCalY
+  const fallbackPool = completedPool.length > 0 ? completedPool : activeYears.filter(y => y !== targetY && (an.byYear[y]?.km || 0) >= 100);
+  let refYears = fallbackPool;
+  if (refMode === 'last3') refYears = fallbackPool.slice(-3);
+  else if (refMode === 'last5') refYears = fallbackPool.slice(-5);
+
+  const yrObj = an.byYear[targetY];
+  if (!yrObj || refYears.length === 0) {
+    document.getElementById('forecastKpis').innerHTML = `<div class="fc-box"><span class="fc-label">Nedostatok dát</span><span class="fc-sub">Pre sezónnu predikciu sú potrebné aspoň 1 ukončená minulá sezóna s cyklo-dátami.</span></div>`;
+    document.getElementById('forecastBreakdown').innerHTML = '';
+    destroyChart('ch_season_forecast');
+    return;
+  }
+
+  const K0 = yrObj.cumAlignedKm[refDoy - 1] || 0;
+  const actualFinal = yrObj.cumAlignedKm[365] || yrObj.km || 0;
+  const gTarget = Number(state.db.goals[targetY]?.kmTarget) || 0;
+
+  // Build personal seasonal curve P(d) across refYears for every day d=1..366
+  const pMedCurve = new Float64Array(366);
+  const remMedCurve = new Float64Array(366);
+  const remMinCurve = new Float64Array(366);
+  const remMaxCurve = new Float64Array(366);
+  const cumMedCurve = new Float64Array(366);
+
+  for (let d = 0; d < 366; d++) {
+    const ps = [], rems = [], cums = [];
+    for (const ry of refYears) {
+      const rObj = an.byYear[ry];
+      const tot = rObj.cumAlignedKm[365] || rObj.km;
+      if (tot <= 0) continue;
+      const c = rObj.cumAlignedKm[d] || 0;
+      ps.push(c / tot);
+      rems.push(Math.max(0, tot - c));
+      cums.push(c);
+    }
+    pMedCurve[d] = calcMedian(ps);
+    remMedCurve[d] = calcMedian(rems);
+    remMinCurve[d] = rems.length ? Math.min(...rems) : 0;
+    remMaxCurve[d] = rems.length ? Math.max(...rems) : 0;
+    cumMedCurve[d] = calcMedian(cums);
+  }
+
+  const pNow = pMedCurve[refDoy - 1];
+  const remMedNow = remMedCurve[refDoy - 1];
+  const remMinNow = remMinCurve[refDoy - 1];
+  const remMaxNow = remMaxCurve[refDoy - 1];
+  const histCumAtDay = cumMedCurve[refDoy - 1];
+
+  // Component 1: Bayesian-damped seasonal pace ratio
+  const addEst = K0 + remMedNow;
+  const rawPaceEst = pNow >= 0.025 ? (K0 / pNow) : addEst;
+  const paceWeight = pNow / (pNow + 0.14); // smoothly ramps from ~12% in winter to ~80% in July
+  const paceEst = paceWeight * rawPaceEst + (1 - paceWeight) * addEst;
+
+  // Component 2: Additive historical median remaining km (addEst)
+
+  // Component 3: Recent 45-day form adjustment
+  const wStart = Math.max(0, refDoy - 46);
+  const w45Cur = K0 - (wStart > 0 ? (yrObj.cumAlignedKm[wStart - 1] || 0) : 0);
+  const w45HistArr = refYears.map(ry => {
+    const cArr = an.byYear[ry].cumAlignedKm;
+    return (cArr[refDoy - 1] || 0) - (wStart > 0 ? (cArr[wStart - 1] || 0) : 0);
+  });
+  const w45HistMed = calcMedian(w45HistArr);
+  const formFactor = w45HistMed >= 35
+    ? Math.max(0.55, Math.min(1.55, w45Cur / w45HistMed))
+    : 1.0;
+  const formEst = K0 + remMedNow * (0.55 + 0.45 * formFactor);
+
+  const isSeasonOver = refDoy >= 365;
+  const estFinal = isSeasonOver
+    ? K0
+    : Math.max(K0, 0.45 * paceEst + 0.35 * addEst + 0.20 * formEst);
+  const estLow = isSeasonOver ? K0 : Math.min(estFinal, K0 + remMinNow);
+  const estHigh = isSeasonOver ? K0 : Math.max(estFinal, K0 + remMaxNow);
+
+  const deltaVsHist = K0 - histCumAtDay;
+  const remDays = Math.max(0, 366 - refDoy);
+  const remWeeks = remDays / 7;
+  const needToGoal = gTarget > 0 ? Math.max(0, gTarget - K0) : 0;
+  const kmPerWeekGoal = (gTarget > 0 && remWeeks > 0.2) ? (needToGoal / remWeeks) : 0;
+
+  const isPastSeason = targetY < curCalY;
+  const backtestErr = isPastSeason ? (estFinal - actualFinal) : null;
+  const backtestPct = (isPastSeason && actualFinal > 0) ? ((backtestErr / actualFinal) * 100) : null;
+
+  // KPI strip
+  const goalCardHtml = gTarget > 0
+    ? (K0 >= gTarget
+      ? `<div class="fc-box"><span class="fc-label">🎯 Cieľ ${fmtInt(gTarget)} km</span><span class="fc-val" style="color:var(--green)">Splnený!</span><span class="fc-sub">+${fmtNum(K0 - gTarget, 0)} km nad cieľom</span></div>`
+      : `<div class="fc-box"><span class="fc-label">🎯 Na cieľ ${fmtInt(gTarget)} km</span><span class="fc-val" style="color:${estFinal >= gTarget ? 'var(--green)' : 'var(--orange)'}">${remWeeks > 0.2 ? fmtNum(kmPerWeekGoal, 0) + ' km/t' : '—'}</span><span class="fc-sub">chýba ${fmtNum(needToGoal, 0)} km (${Math.round(remDays)} dní)</span></div>`)
+    : `<div class="fc-box"><span class="fc-label">🔥 45-dňová forma</span><span class="fc-val">${Math.round(formFactor * 100)} %</span><span class="fc-sub">${fmtNum(w45Cur, 0)} km vs. medián ${fmtNum(w45HistMed, 0)} km</span></div>`;
+
+  const fourthCardHtml = isPastSeason
+    ? `<div class="fc-box"><span class="fc-label">🧪 Overenie (Stroj času)</span><span class="fc-val" style="color:${Math.abs(backtestPct || 0) <= 10 ? 'var(--green)' : 'var(--orange)'}">${backtestErr >= 0 ? '+' : ''}${fmtNum(backtestErr, 0)} km</span><span class="fc-sub">Skutočnosť ${targetY}: ${fmtNum(actualFinal, 0)} km (${backtestPct >= 0 ? '+' : ''}${fmtNum(backtestPct, 1)} %)</span></div>`
+    : `<div class="fc-box"><span class="fc-label">👻 Ghost Pacer (${alignedDoyToLabel(refDoy)})</span><span class="fc-val" style="color:${deltaVsHist >= 0 ? 'var(--green)' : 'var(--orange)'}">${deltaVsHist >= 0 ? '+' : ''}${fmtNum(deltaVsHist, 0)} km</span><span class="fc-sub">vs. medián ref. rokov (${fmtNum(histCumAtDay, 0)} km)</span></div>`;
+
+  document.getElementById('forecastKpis').innerHTML = `
+    <div class="fc-box highlight">
+      <span class="fc-label">🔮 Realistický odhad ${targetY}</span>
+      <span class="fc-val" style="color:var(--green)">${fmtNum(estFinal, 0)} km</span>
+      <span class="fc-sub">K ${alignedDoyToLabel(refDoy)}: ${fmtNum(K0, 1)} km (${fmtNum(pNow * 100, 1)} % typ. sezóny)</span>
+    </div>
+    <div class="fc-box">
+      <span class="fc-label">📊 Pásmo spoľahlivosti</span>
+      <span class="fc-val">${fmtNum(estLow, 0)} – ${fmtNum(estHigh, 0)}</span>
+      <span class="fc-sub">km (podľa najhoršieho / najlepšieho dojazdu)</span>
+    </div>
+    ${goalCardHtml}
+    ${fourthCardHtml}
+  `;
+
+  document.getElementById('forecastBreakdown').innerHTML =
+    `<strong>Rozpad modelu (referencia: ${refYears.join(', ')}):</strong> ` +
+    `Sezónne tempo: <strong>${fmtNum(paceEst, 0)} km</strong> · ` +
+    `Historický dojazd: <strong>${fmtNum(addEst, 0)} km</strong> · ` +
+    `Korekcia 45d formy (${Math.round(formFactor * 100)} %): <strong>${fmtNum(formEst, 0)} km</strong>`;
+
+  // Build 366-day forecast chart with corridor
+  const labels = [];
+  for (let m = 0; m < 12; m++) {
+    for (let d = 1; d <= ALIGNED_MONTH_LENS[m]; d++) {
+      labels.push(d === 1 ? MONTHS_SHORT[m] : `${d}.${m + 1}.`);
+    }
+  }
+
+  const actualUpToDay = new Array(366).fill(null);
+  const actualAfterDay = new Array(366).fill(null);
+  const predReal = new Array(366).fill(null);
+  const predLow = new Array(366).fill(null);
+  const predHigh = new Array(366).fill(null);
+  const prevYearData = an.byYear[targetY - 1]?.cumAlignedKm || null;
+
+  for (let i = 0; i < refDoy; i++) {
+    actualUpToDay[i] = yrObj.cumAlignedKm[i];
+  }
+  const remP = Math.max(0.0001, 1 - pNow);
+  const addReal = estFinal - K0;
+  const addLow = estLow - K0;
+  const addHigh = estHigh - K0;
+
+  for (let i = refDoy - 1; i < 366; i++) {
+    const frac = i === refDoy - 1 ? 0 : Math.min(1, Math.max(0, (pMedCurve[i] - pNow) / remP));
+    predReal[i] = K0 + addReal * frac;
+    predLow[i] = K0 + addLow * frac;
+    predHigh[i] = K0 + addHigh * frac;
+    if (isPastSeason) actualAfterDay[i] = yrObj.cumAlignedKm[i];
+  }
+
+  const datasets = [
+    {
+      label: `Horná hranica (${fmtNum(estHigh, 0)} km)`,
+      data: predHigh,
+      borderColor: 'rgba(34, 197, 94, 0.25)',
+      backgroundColor: 'rgba(34, 197, 94, 0.14)',
+      borderWidth: 1, pointRadius: 0, fill: '+1', tension: 0.15
+    },
+    {
+      label: `Spodná hranica (${fmtNum(estLow, 0)} km)`,
+      data: predLow,
+      borderColor: 'rgba(34, 197, 94, 0.25)',
+      backgroundColor: 'transparent',
+      borderWidth: 1, pointRadius: 0, fill: false, tension: 0.15
+    },
+    {
+      label: `Predikcia ${targetY} (${fmtNum(estFinal, 0)} km)`,
+      data: predReal,
+      borderColor: '#22c55e',
+      backgroundColor: '#22c55e',
+      borderDash: [6, 4], borderWidth: 2.6, pointRadius: 0, tension: 0.15
+    },
+    {
+      label: `Skutočnosť ${targetY} k ${alignedDoyToLabel(refDoy)}`,
+      data: actualUpToDay,
+      borderColor: '#3b82f6',
+      backgroundColor: '#3b82f6',
+      borderWidth: 3, pointRadius: 0, tension: 0.12
+    }
+  ];
+
+  if (isPastSeason) {
+    datasets.push({
+      label: `Reálny zvyšok ${targetY} (${fmtNum(actualFinal, 0)} km)`,
+      data: actualAfterDay,
+      borderColor: 'rgba(59, 130, 246, 0.55)',
+      borderDash: [3, 3], borderWidth: 2, pointRadius: 0, tension: 0.12
+    });
+  }
+  if (prevYearData) {
+    datasets.push({
+      label: `Minulý rok (${targetY - 1})`,
+      data: prevYearData,
+      borderColor: 'rgba(148, 163, 184, 0.45)',
+      borderWidth: 1.5, pointRadius: 0, tension: 0.12
+    });
+  }
+  if (gTarget > 0) {
+    datasets.push({
+      label: `Cieľ (${fmtInt(gTarget)} km)`,
+      data: new Array(366).fill(gTarget),
+      borderColor: 'rgba(245, 158, 11, 0.7)',
+      borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0
+    });
+  }
+
+  makeLineChart('ch_season_forecast', labels, datasets, { unit: 'km', dec: 0, allowAvg: false });
+}
+
+/* --- 24.3 View 9 Routing --- */
+function switchRecordsSub(sub) {
+  state.recordsSub = sub;
+  document.querySelectorAll('#view-records .subtab').forEach(b =>
+    b.classList.toggle('active', b.dataset.rsub === sub)
+  );
+  document.getElementById('records-edd-exp').style.display = sub === 'edd_exp' ? 'block' : 'none';
+  document.getElementById('records-recap').style.display = sub === 'recap' ? 'block' : 'none';
+  renderRecordsView();
+}
+
+function renderRecordsView() {
+  if (state.recordsSub === 'recap') {
+    renderAnnualRecap();
+  } else {
+    renderEddingtonSection();
+    renderAggregatedRecords();
+    renderExplorerControls();
+    renderExplorer(false);
+  }
+}
+
+/* --- 24.4 Eddington Number Engine --- */
+function computeEddingtonFromValues(kmValues) {
+  const sorted = kmValues.filter(v => v > 0 && !isNaN(v)).sort((a, b) => b - a);
+  let E = 0;
+  for (let i = 0; i < sorted.length; i++) {
+    if (sorted[i] >= i + 1) E = i + 1;
+    else break;
+  }
+  return { E, sorted, count: sorted.length, max: sorted[0] || 0 };
+}
+
+function getScopedActsForEddington(scope) {
+  return state.db.activities.filter(a => {
+    if ((Number(a.km) || 0) <= 0) return false;
+    if (scope === 'hike') return a.category === 'hike';
+    if (!isOutdoorBikeActivity(a)) return false;
+    if (scope === 'bike_mtb') return getBikeObj(a.bike)?.type === 'mtb';
+    if (scope === 'bike_road') return getBikeObj(a.bike)?.type === 'road';
+    return true;
+  });
+}
+
+function extractKmSeries(acts, mode) {
+  if (mode === 'single') {
+    return acts.map(a => Number(a.km) || 0);
+  }
+  const byDay = new Map();
+  for (const a of acts) {
+    byDay.set(a.date, (byDay.get(a.date) || 0) + (Number(a.km) || 0));
+  }
+  return Array.from(byDay.values());
+}
+
+function renderEddingtonSection() {
+  const scope = document.getElementById('eddScopeSelect')?.value || 'bike_all';
+  const mode = document.getElementById('eddModeSelect')?.value || 'daily';
+  const acts = getScopedActsForEddington(scope);
+  const series = extractKmSeries(acts, mode);
+  const res = computeEddingtonFromValues(series);
+  const E = res.E;
+  const totalKm = series.reduce((s, v) => s + v, 0);
+  const unitLabel = mode === 'daily' ? 'dní' : 'jázd';
+  const nextNeed = Math.max(0, (E + 1) - res.sorted.filter(v => v >= E + 1).length);
+
+  document.getElementById('eddHeroBox').innerHTML = `
+    <div class="edd-big-card">
+      <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--text-muted); letter-spacing:0.6px;">Eddingtonovo číslo</div>
+      <div class="edd-num">${E}</div>
+      <div style="font-size:12px; margin-top:4px;"><strong>${E}</strong> ${unitLabel} s ≥ <strong>${E} km</strong></div>
+      <div class="card-sub" style="margin-top:4px;">Na E = ${E + 1} chýba ešte <strong>${nextNeed}</strong> ${unitLabel} ≥ ${E + 1} km</div>
+    </div>
+    <div class="kpi-grid" style="flex:1; margin-bottom:0; align-content:center;">
+      <div class="kpi"><span class="kpi-label">Kvalifikačné ${unitLabel} (≥ ${E} km)</span><span class="kpi-val">${res.sorted.filter(v => v >= E).length}</span><span class="kpi-sub">z celkovo ${fmtInt(res.count)} ${unitLabel}</span></div>
+      <div class="kpi"><span class="kpi-label">Najvyšší ${mode === 'daily' ? 'deň' : 'výjazd'}</span><span class="kpi-val">${fmtNum(res.max, 1)}</span><span class="kpi-sub">km</span></div>
+      <div class="kpi"><span class="kpi-label">100+ km ${unitLabel}</span><span class="kpi-val">${res.sorted.filter(v => v >= 100).length}</span><span class="kpi-sub">hranica E = 100</span></div>
+      <div class="kpi"><span class="kpi-label">Celkové km v rozsahu</span><span class="kpi-val">${fmtNum(totalKm, 0)}</span><span class="kpi-sub">${fmtInt(acts.length)} záznamov</span></div>
+    </div>
+  `;
+
+  // Next targets table (E+1, E+2, E+3, E+5, E+10, and 100 if E < 100)
+  const targets = [E + 1, E + 2, E + 3, E + 5, E + 10];
+  if (E < 90 && !targets.includes(100)) targets.push(100);
+  let tbl = `<table><thead><tr><th>Cieľové E</th><th class="num">Už máš (≥ E km)</th><th class="num">Ešte chýba</th><th>Postup</th></tr></thead><tbody>`;
+  for (const t of targets) {
+    if (t <= 0) continue;
+    const have = res.sorted.filter(v => v >= t).length;
+    const need = Math.max(0, t - have);
+    const pct = Math.min(100, Math.round((have / t) * 100));
+    tbl += `<tr>
+      <td><strong>E = ${t}</strong></td>
+      <td class="num">${have} / ${t}</td>
+      <td class="num"><strong style="color:${need <= 3 ? 'var(--green)' : 'var(--accent)'}">+${need} ${unitLabel}</strong></td>
+      <td style="min-width:110px;"><div class="progress-track" style="margin-top:0; height:8px;"><div class="progress-fill" style="width:${pct}%"></div></div></td>
+    </tr>`;
+  }
+  tbl += '</tbody></table>';
+  document.getElementById('eddNextTableWrap').innerHTML = tbl;
+
+  // Yearly Eddington chart
+  const yrs = [...new Set(acts.map(a => parseDateParts(a.date).y))].sort((a, b) => a - b);
+  const yEdd = yrs.map(y => {
+    const yActs = acts.filter(a => parseDateParts(a.date).y === y);
+    return computeEddingtonFromValues(extractKmSeries(yActs, mode)).E;
+  });
+  const scopeCol = scope === 'hike' ? '#22c55e' : (scope === 'bike_road' ? '#06b6d4' : (scope === 'bike_mtb' ? '#f97316' : '#3b82f6'));
+  makeLineChart('ch_edd_years', yrs.map(String), [{
+    label: 'Ročné E', data: yEdd,
+    backgroundColor: scopeCol + 'bb', borderColor: scopeCol, borderWidth: 1.5
+  }], { type: 'bar', allowAvg: false, legend: false, dec: 0, unit: 'km' });
+}
+
+/* --- 24.5 Aggregated Hall of Fame Records & Streaks --- */
+function computeLongestStreak(dateSet) {
+  const dates = Array.from(dateSet).sort();
+  if (!dates.length) return { len: 0, start: '', end: '' };
+  let bestLen = 1, bestStart = dates[0], bestEnd = dates[0];
+  let curLen = 1, curStart = dates[0];
+  const toDayNum = iso => {
+    const p = parseDateParts(iso);
+    return Math.floor(Date.UTC(p.y, p.m - 1, p.d) / 86400000);
+  };
+  let prevNum = toDayNum(dates[0]);
+  for (let i = 1; i < dates.length; i++) {
+    const n = toDayNum(dates[i]);
+    if (n === prevNum + 1) {
+      curLen++;
+      if (curLen > bestLen) { bestLen = curLen; bestStart = curStart; bestEnd = dates[i]; }
+    } else if (n > prevNum + 1) {
+      curLen = 1; curStart = dates[i];
+    }
+    prevNum = n;
+  }
+  return { len: bestLen, start: bestStart, end: bestEnd };
+}
+
+function renderAggregatedRecords() {
+  const bikeActs = state.db.activities.filter(isOutdoorBikeActivity);
+  const allSportActs = state.db.activities.filter(a => !isHealthOnlyRecord(a));
+
+  // Best month (bike km), best week (bike km), best day (bike km), best year (bike km & elev)
+  const byMonth = new Map(), byWeek = new Map(), byDay = new Map(), byYearKm = new Map(), byYearEl = new Map();
+  for (const a of bikeActs) {
+    const p = parseDateParts(a.date);
+    const km = Number(a.km) || 0;
+    const el = Number(a.elev) || 0;
+    const mk = `${p.y}-${pad2(p.m)}`;
+    byMonth.set(mk, { km: (byMonth.get(mk)?.km || 0) + km, cnt: (byMonth.get(mk)?.cnt || 0) + 1, y: p.y, m: p.m });
+    const wk = getIsoWeek(p.y, p.m, p.d);
+    const wkKey = `${p.y}-T${pad2(wk)}`;
+    byWeek.set(wkKey, { km: (byWeek.get(wkKey)?.km || 0) + km, cnt: (byWeek.get(wkKey)?.cnt || 0) + 1, y: p.y, wk });
+    byDay.set(a.date, (byDay.get(a.date) || 0) + km);
+    byYearKm.set(p.y, (byYearKm.get(p.y) || 0) + km);
+    byYearEl.set(p.y, (byYearEl.get(p.y) || 0) + el);
+  }
+
+  const topMonth = [...byMonth.values()].sort((a, b) => b.km - a.km)[0];
+  const topWeek = [...byWeek.values()].sort((a, b) => b.km - a.km)[0];
+  const topDay = [...byDay.entries()].sort((a, b) => b[1] - a[1])[0];
+  const topYearKm = [...byYearKm.entries()].sort((a, b) => b[1] - a[1])[0];
+  const topYearEl = [...byYearEl.entries()].sort((a, b) => b[1] - a[1])[0];
+
+  const bikeStreak = computeLongestStreak(new Set(bikeActs.map(a => a.date)));
+  const allStreak = computeLongestStreak(new Set(allSportActs.map(a => a.date)));
+
+  document.getElementById('aggRecordsKpis').innerHTML = `
+    <div class="kpi"><span class="kpi-label">🏆 Rekordný rok (km)</span><span class="kpi-val">${topYearKm ? fmtNum(topYearKm[1], 1) : '—'}</span><span class="kpi-sub">${topYearKm ? `Sezóna ${topYearKm[0]} (km)` : '—'}</span></div>
+    <div class="kpi"><span class="kpi-label">⛰️ Rekordný rok (prev.)</span><span class="kpi-val">${topYearEl ? fmtNum(topYearEl[1] / 1000, 2) + ' km' : '—'}</span><span class="kpi-sub">${topYearEl ? `Sezóna ${topYearEl[0]} (${fmtInt(topYearEl[1])} m)` : '—'}</span></div>
+    <div class="kpi"><span class="kpi-label">📅 Rekordný mesiac</span><span class="kpi-val">${topMonth ? fmtNum(topMonth.km, 1) : '—'}</span><span class="kpi-sub">${topMonth ? `${MONTHS_FULL[topMonth.m - 1]} ${topMonth.y} (${topMonth.cnt} jázd)` : '—'}</span></div>
+    <div class="kpi"><span class="kpi-label">🗓️ Rekordný týždeň</span><span class="kpi-val">${topWeek ? fmtNum(topWeek.km, 1) : '—'}</span><span class="kpi-sub">${topWeek ? `${topWeek.wk}. týždeň ${topWeek.y} (${topWeek.cnt} jázd)` : '—'}</span></div>
+    <div class="kpi"><span class="kpi-label">⚡ Rekordný deň (km)</span><span class="kpi-val">${topDay ? fmtNum(topDay[1], 1) : '—'}</span><span class="kpi-sub">${topDay ? topDay[0] : '—'}</span></div>
+    <div class="kpi"><span class="kpi-label">🔥 Najdlhšia séria (Cyklo)</span><span class="kpi-val">${bikeStreak.len} dní</span><span class="kpi-sub">${bikeStreak.len ? `${bikeStreak.start} → ${bikeStreak.end}` : '—'}</span></div>
+    <div class="kpi"><span class="kpi-label">🟩 Najdlhšia séria (Všetky)</span><span class="kpi-val">${allStreak.len} dní</span><span class="kpi-sub">${allStreak.len ? `${allStreak.start} → ${allStreak.end}` : '—'}</span></div>
+  `;
+}
+
+/* --- 24.6 Universal Activity Explorer & 1-Click Hall of Fame Presets --- */
+function renderExplorerControls() {
+  const catCounts = {};
+  for (const a of state.db.activities) catCounts[a.category] = (catCounts[a.category] || 0) + 1;
+  document.getElementById('expCatChips').innerHTML = SPORT_ORDER.map(cat => {
+    const cm = CAT_META[cat];
+    const act = state.explorerCats.has(cat);
+    return `<span class="hm-chip ${act ? 'active' : ''}" style="${act ? `background:${cm.color}; color:${cm.chipText || '#0b1117'};` : ''}" onclick="toggleExpCat('${cat}')">
+      ${cm.icon} ${cm.label} <span style="opacity:0.8; font-family:var(--mono); font-size:10.5px;">(${catCounts[cat] || 0})</span>
+    </span>`;
+  }).join('');
+
+  const ySel = document.getElementById('expYear');
+  const curY = ySel.value || 'all';
+  const yrs = getAllYears();
+  ySel.innerHTML = `<option value="all">Všetky roky</option>` +
+    [...yrs].reverse().map(y => `<option value="${y}" ${String(y) === curY ? 'selected' : ''}>${y}</option>`).join('');
+
+  document.querySelectorAll('#expPresetBar .preset-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.epreset === state.explorerPreset)
+  );
+}
+
+function toggleExpCat(cat) {
+  if (state.explorerCats.has(cat)) state.explorerCats.delete(cat);
+  else state.explorerCats.add(cat);
+  state.explorerPreset = '';
+  renderExplorerControls();
+  renderExplorer(true);
+}
+
+function setExpCatPreset(preset) {
+  if (preset === 'all') state.explorerCats = new Set(SPORT_ORDER);
+  else if (preset === 'bike') state.explorerCats = new Set(['bike']);
+  else if (preset === 'outdoor') state.explorerCats = new Set(['bike', 'hike', 'walk']);
+  state.explorerPreset = '';
+  renderExplorerControls();
+  renderExplorer(true);
+}
+
+function resetExplorerFilters() {
+  state.explorerCats = new Set(SPORT_ORDER);
+  state.explorerSort = { col: 'date', dir: 'desc' };
+  state.explorerPreset = '';
+  state.explorerLimit = 100;
+  ['expText', 'expMinKm', 'expMaxKm', 'expMinElev', 'expMinTemp', 'expMaxTemp', 'expBike', 'expPartner', 'expFlag'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  document.getElementById('expYear').value = 'all';
+  document.getElementById('expMonth').value = 'all';
+  document.getElementById('expBikeType').value = 'all';
+  renderExplorerControls();
+  renderExplorer(true);
+}
+
+function applyExplorerPreset(preset) {
+  // Clear numeric bounds first so presets don't clash
+  ['expText', 'expMinKm', 'expMaxKm', 'expMinElev', 'expMinTemp', 'expMaxTemp', 'expFlag'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  document.getElementById('expYear').value = 'all';
+  document.getElementById('expMonth').value = 'all';
+  document.getElementById('expBikeType').value = 'all';
+  document.getElementById('expBike').value = '';
+  document.getElementById('expPartner').value = '';
+
+  state.explorerPreset = preset;
+  state.explorerLimit = 100;
+
+  if (preset === 'longest') {
+    state.explorerCats = new Set(['bike']);
+    state.explorerSort = { col: 'km', dir: 'desc' };
+  } else if (preset === 'climb') {
+    state.explorerCats = new Set(['bike', 'hike']);
+    state.explorerSort = { col: 'elev', dir: 'desc' };
+  } else if (preset === 'steep') {
+    state.explorerCats = new Set(['bike']);
+    document.getElementById('expMinKm').value = '20';
+    state.explorerSort = { col: 'el10', dir: 'desc' };
+  } else if (preset === 'fastest') {
+    state.explorerCats = new Set(['bike']);
+    document.getElementById('expMinKm').value = '30';
+    state.explorerSort = { col: 'speed', dir: 'desc' };
+  } else if (preset === 'maxspd') {
+    state.explorerCats = new Set(['bike', 'ski']);
+    state.explorerSort = { col: 'maxSpeed', dir: 'desc' };
+  } else if (preset === 'maxelev') {
+    state.explorerCats = new Set(SPORT_ORDER);
+    state.explorerSort = { col: 'maxElev', dir: 'desc' };
+  } else if (preset === 'longest_time') {
+    state.explorerCats = new Set(SPORT_ORDER);
+    state.explorerSort = { col: 'sec', dir: 'desc' };
+  } else if (preset === 'hr') {
+    state.explorerCats = new Set(SPORT_ORDER);
+    state.explorerSort = { col: 'avgHr', dir: 'desc' };
+  } else if (preset === 'coldest') {
+    state.explorerCats = new Set(['bike', 'hike', 'walk', 'run', 'ski']);
+    state.explorerSort = { col: 'temp', dir: 'asc' };
+  } else if (preset === 'hottest') {
+    state.explorerCats = new Set(['bike', 'hike', 'walk', 'run']);
+    state.explorerSort = { col: 'temp', dir: 'desc' };
+  }
+  renderExplorerControls();
+  renderExplorer(true);
+}
+
+function getExplorerMetricValue(a, col) {
+  const m = a.metrics || {};
+  const km = Number(a.km) || 0;
+  const sec = Number(a.sec) || 0;
+  const el = Number(a.elev) || 0;
+  if (col === 'km') return km > 0 ? km : null;
+  if (col === 'sec') return sec > 0 ? sec : null;
+  if (col === 'elev') return el > 0 ? el : null;
+  if (col === 'el10') return (km >= 1 && el > 0) ? (el / km) * 10 : null;
+  if (col === 'speed') return (sec > 0 && km > 0) ? (km / (sec / 3600)) : null;
+  if (col === 'maxSpeed') return m.maxSpeed > 0 ? Number(m.maxSpeed) : null;
+  if (col === 'maxElev') return m.maxElev > 0 ? Number(m.maxElev) : null;
+  if (col === 'avgHr') return m.avgHr > 0 ? Number(m.avgHr) : null;
+  if (col === 'power') return m.avgPower > 0 ? Number(m.avgPower) : null;
+  if (col === 'temp') return (a.temp !== null && a.temp !== undefined && a.temp !== '' && !isNaN(Number(a.temp))) ? Number(a.temp) : null;
+  return null;
+}
+
+function loadMoreExplorerRows() {
+  state.explorerLimit += 100;
+  renderExplorer(false);
+}
+function showAllExplorerRows() {
+  state.explorerLimit = 999999;
+  renderExplorer(false);
+}
+
+function renderExplorer(resetLimit = false) {
+  if (resetLimit) state.explorerLimit = 100;
+
+  const qText = (document.getElementById('expText')?.value || '').trim().toLowerCase();
+  const qYear = document.getElementById('expYear')?.value || 'all';
+  const qMonth = document.getElementById('expMonth')?.value || 'all';
+  const qBikeType = document.getElementById('expBikeType')?.value || 'all';
+  const qBike = document.getElementById('expBike')?.value || '';
+  const qPartner = document.getElementById('expPartner')?.value || '';
+  const qFlag = document.getElementById('expFlag')?.value || '';
+  const minKmStr = document.getElementById('expMinKm')?.value || '';
+  const maxKmStr = document.getElementById('expMaxKm')?.value || '';
+  const minElStr = document.getElementById('expMinElev')?.value || '';
+  const minTStr = document.getElementById('expMinTemp')?.value || '';
+  const maxTStr = document.getElementById('expMaxTemp')?.value || '';
+
+  const minKm = minKmStr !== '' ? Number(minKmStr) : null;
+  const maxKm = maxKmStr !== '' ? Number(maxKmStr) : null;
+  const minEl = minElStr !== '' ? Number(minElStr) : null;
+  const minT = minTStr !== '' ? Number(minTStr) : null;
+  const maxT = maxTStr !== '' ? Number(maxTStr) : null;
+
+  const res = state.db.activities.filter(a => {
+    if (!state.explorerCats.has(a.category)) return false;
+    const p = parseDateParts(a.date);
+    if (qYear !== 'all' && String(p.y) !== qYear) return false;
+    if (qMonth !== 'all' && String(p.m) !== qMonth) return false;
+    if (qBike && a.bike !== qBike) return false;
+    if (qBikeType !== 'all') {
+      const bObj = getBikeObj(a.bike);
+      if (!bObj || bObj.type !== qBikeType) return false;
+    }
+    if (qPartner && !(a.partners || []).includes(qPartner)) return false;
+    const km = Number(a.km) || 0;
+    const el = Number(a.elev) || 0;
+    if (minKm !== null && km < minKm) return false;
+    if (maxKm !== null && km > maxKm) return false;
+    if (minEl !== null && el < minEl) return false;
+    if (minT !== null || maxT !== null) {
+      const tVal = getExplorerMetricValue(a, 'temp');
+      if (tVal === null) return false;
+      if (minT !== null && tVal < minT) return false;
+      if (maxT !== null && tVal > maxT) return false;
+    }
+    if (qText) {
+      const hay = `${a.title || ''} ${a.note || ''} ${a.date || ''} ${getBikeName(a.bike)}`.toLowerCase();
+      if (!hay.includes(qText)) return false;
+    }
+    if (qFlag === 'century' && !(a.flags?.century || (a.category === 'bike' && km >= 100))) return false;
+    if (qFlag === 'camera' && !a.camera) return false;
+    if (qFlag === 'reverse' && !a.flags?.reverse) return false;
+    if (qFlag === 'newArea' && !a.flags?.newArea) return false;
+    if (qFlag === 'twoPeaks1200' && !a.flags?.twoPeaks1200) return false;
+    if (qFlag === 'autoBike' && !a.flags?.autoBike) return false;
+    if (qFlag === 'race' && !a.flags?.race) return false;
+    if (qFlag === 'medal' && !a.medal) return false;
+    if (qFlag === 'hasTrack' && !a.track) return false;
+    if (qFlag === 'noTrack' && !!a.track) return false;
+    if (qFlag === 'hasGarmin' && !a.garminId) return false;
+    return true;
+  });
+
+  const es = state.explorerSort || { col: 'date', dir: 'desc' };
+  const mul = es.dir === 'asc' ? 1 : -1;
+  res.sort((a, b) => {
+    if (es.col === 'date') return mul * (a.date || '').localeCompare(b.date || '');
+    if (es.col === 'category') return mul * (CAT_META[a.category]?.label || '').localeCompare(CAT_META[b.category]?.label || '', 'sk');
+    if (es.col === 'title') return mul * (a.title || '').localeCompare(b.title || '', 'sk', { numeric: true });
+    const va = getExplorerMetricValue(a, es.col);
+    const vb = getExplorerMetricValue(b, es.col);
+    if (va === null && vb === null) return (b.date || '').localeCompare(a.date || '');
+    if (va === null) return 1;
+    if (vb === null) return -1;
+    return mul * (va - vb);
+  });
+
+  const sKm = res.reduce((s, a) => s + (Number(a.km) || 0), 0);
+  const sSec = res.reduce((s, a) => s + (Number(a.sec) || 0), 0);
+  const sEl = res.reduce((s, a) => s + (Number(a.elev) || 0), 0);
+
+  document.getElementById('expKpis').innerHTML = `
+    <div class="kpi"><span class="kpi-label">Nájdené aktivity</span><span class="kpi-val">${fmtInt(res.length)}</span></div>
+    <div class="kpi"><span class="kpi-label">Súčet km</span><span class="kpi-val">${fmtNum(sKm, 1)}</span></div>
+    <div class="kpi"><span class="kpi-label">Súčet času</span><span class="kpi-val">${fmtNum(sSec / 3600, 1)} h</span><span class="kpi-sub">${fmtTime(sSec)}</span></div>
+    <div class="kpi"><span class="kpi-label">Súčet prevýšenia</span><span class="kpi-val">${fmtInt(sEl)} m</span></div>
+    <div class="kpi"><span class="kpi-label">Priem. rýchlosť</span><span class="kpi-val">${sSec > 0 && sKm > 0 ? fmtNum(sKm / (sSec / 3600), 2) + ' km/h' : '—'}</span></div>
+  `;
+
+  const shown = res.slice(0, state.explorerLimit);
+  const dAttr = col => es.col === col ? ` data-sort-dir="${es.dir}"` : '';
+  let tbl = `<table data-native-sort="explorer"><thead><tr>
+    <th data-nosort="1" style="width:36px;" class="num">#</th>
+    <th class="sortable-th" data-sort-key="date"${dAttr('date')}>Dátum</th>
+    <th class="sortable-th" data-sort-key="category"${dAttr('category')}>Šport</th>
+    <th class="sortable-th" data-sort-key="title"${dAttr('title')}>Trasa &amp; bicykel</th>
+    <th class="num sortable-th" data-sort-key="km"${dAttr('km')}>km</th>
+    <th class="num sortable-th" data-sort-key="sec"${dAttr('sec')}>Čas</th>
+    <th class="num sortable-th" data-sort-key="elev"${dAttr('elev')}>m</th>
+    <th class="num sortable-th" data-sort-key="el10"${dAttr('el10')}>m/10km</th>
+    <th class="num sortable-th" data-sort-key="speed"${dAttr('speed')}>Rýchl.</th>
+    <th class="num sortable-th" data-sort-key="maxSpeed"${dAttr('maxSpeed')}>Max</th>
+    <th class="num sortable-th" data-sort-key="maxElev"${dAttr('maxElev')}>Max n.m.</th>
+    <th class="num sortable-th" data-sort-key="avgHr"${dAttr('avgHr')}>Tep</th>
+    <th class="num sortable-th" data-sort-key="temp"${dAttr('temp')}>°C</th>
+    <th>Akcia</th>
+  </tr></thead><tbody>`;
+
+  shown.forEach((a, idx) => {
+    const cm = CAT_META[a.category] || CAT_META.other;
+    const bObj = getBikeObj(a.bike);
+    const m = a.metrics || {};
+    const km = Number(a.km) || 0;
+    const el = Number(a.elev) || 0;
+    const el10 = (km >= 1 && el > 0) ? Math.round((el / km) * 10) : null;
+    const spdStr = (a.category === 'run' || a.category === 'walk')
+      ? fmtPace(a.sec, a.km)
+      : (a.sec > 0 && km > 0 ? fmtNum(km / (a.sec / 3600), 1) : '—');
+    const tVal = getExplorerMetricValue(a, 'temp');
+    const rankBadge = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : String(idx + 1)));
+
+    tbl += `<tr>
+      <td class="num muted">${rankBadge}</td>
+      <td style="white-space:nowrap;"><strong>${a.date}</strong></td>
+      <td><span class="badge ${cm.cls}">${cm.icon} ${cm.label}</span></td>
+      <td>
+        ${bObj ? `<span class="bike-dot" style="background:${bObj.color}" title="${esc(bObj.name)}"></span>` : ''}
+        <strong style="cursor:pointer;" onclick="openActivityModal('${a.id}')">${esc(a.title)}</strong>
+        ${bObj ? `<span class="tag-mini">${esc(bObj.name.replace(/\s*\(\d{4}\)/, ''))}</span>` : ''}
+        ${a.track ? '<span class="tag-mini map">🗺️</span>' : ''}
+      </td>
+      <td class="num"><strong>${km > 0 ? fmtNum(km, 2) : '—'}</strong></td>
+      <td class="num">${a.sec ? fmtTime(a.sec) : '—'}</td>
+      <td class="num">${el > 0 ? fmtInt(el) : '—'}</td>
+      <td class="num muted">${el10 !== null ? el10 : '—'}</td>
+      <td class="num">${spdStr}</td>
+      <td class="num muted">${m.maxSpeed ? fmtNum(m.maxSpeed, 1) : '—'}</td>
+      <td class="num muted">${m.maxElev ? fmtInt(m.maxElev) : '—'}</td>
+      <td class="num muted">${m.avgHr ? m.avgHr : '—'}</td>
+      <td class="num muted">${tVal !== null ? fmtNum(tVal, 1) + '°' : '—'}</td>
+      <td style="white-space:nowrap;">
+        ${a.track ? `<button class="sm" onclick="focusActivityOnHeatmap('${a.id}')" title="Zobraziť na mape">🎯</button>` : ''}
+        <button class="sm" onclick="openActivityModal('${a.id}')" title="Upraviť">✏️</button>
+      </td>
+    </tr>`;
+  });
+  if (!shown.length) {
+    tbl += `<tr><td colspan="14" class="muted" style="text-align:center; padding:18px;">Žiadne aktivity nezodpovedajú zvoleným filtrom.</td></tr>`;
+  }
+  tbl += '</tbody></table>';
+  document.getElementById('expTableWrap').innerHTML = tbl;
+
+  const lmWrap = document.getElementById('expLoadMoreWrap');
+  const lmBtn = document.getElementById('expLoadMoreBtn');
+  if (res.length > shown.length) {
+    lmWrap.style.display = 'flex';
+    lmBtn.textContent = `Zobraziť ďalších 100 (${shown.length} / ${res.length})`;
+  } else {
+    lmWrap.style.display = 'none';
+  }
+}
+
+/* --- 24.7 Annual Season Recap + Offline HiDPI PNG Export --- */
+function onRecapYearChange() {
+  state.recapYear = Number(document.getElementById('recapYearSelect').value);
+  renderAnnualRecap();
+}
+
+function buildAnnualRecapData(y) {
+  const allYearActs = state.db.activities.filter(a => parseDateParts(a.date).y === y && !isHealthOnlyRecord(a));
+  const bikeActs = allYearActs.filter(isOutdoorBikeActivity);
+  const prevBikeActs = state.db.activities.filter(a => parseDateParts(a.date).y === (y - 1) && isOutdoorBikeActivity(a));
+  const prevAllActs = state.db.activities.filter(a => parseDateParts(a.date).y === (y - 1) && !isHealthOnlyRecord(a));
+
+  const sumBy = (arr, fn) => arr.reduce((s, a) => s + (Number(fn(a)) || 0), 0);
+  const bKm = sumBy(bikeActs, a => a.km);
+  const bEl = sumBy(bikeActs, a => a.elev);
+  const bSec = sumBy(bikeActs, a => a.sec);
+  const bCnt = bikeActs.length;
+  const bCent = bikeActs.filter(a => (Number(a.km) || 0) >= 100 || a.flags?.century).length;
+  const bAvgKm = bCnt ? bKm / bCnt : 0;
+  const bAvgSpd = bSec > 0 ? bKm / (bSec / 3600) : 0;
+  const eddY = computeEddingtonFromValues(extractKmSeries(bikeActs, 'daily')).E;
+
+  const prevKm = sumBy(prevBikeActs, a => a.km);
+  const prevEl = sumBy(prevBikeActs, a => a.elev);
+  const prevSec = sumBy(prevBikeActs, a => a.sec);
+  const prevCnt = prevBikeActs.length;
+
+  const totalDaysInY = isLeapYear(y) ? 366 : 365;
+  const activeDaysSet = new Set(allYearActs.map(a => a.date));
+  const prevActiveDays = new Set(prevAllActs.map(a => a.date)).size;
+  const allSec = sumBy(allYearActs, a => a.sec);
+  const allStreak = computeLongestStreak(activeDaysSet);
+
+  // Sport breakdown by hours
+  const sportShares = SPORT_ORDER.map(cat => {
+    const list = allYearActs.filter(a => a.category === cat);
+    const sec = sumBy(list, a => a.sec);
+    return { cat, cm: CAT_META[cat], count: list.length, sec, km: sumBy(list, a => a.km) };
+  }).filter(x => x.count > 0).sort((a, b) => b.sec - a.sec);
+
+  // Bike breakdown (MTB vs Road & top bike)
+  const bikeMap = new Map();
+  let mtbKm = 0, roadKm = 0;
+  for (const a of bikeActs) {
+    const km = Number(a.km) || 0;
+    if (a.bike) bikeMap.set(a.bike, (bikeMap.get(a.bike) || 0) + km);
+    const bt = getBikeObj(a.bike)?.type;
+    if (bt === 'mtb') mtbKm += km;
+    else if (bt === 'road') roadKm += km;
+  }
+  const topBikeEntry = [...bikeMap.entries()].sort((a, b) => b[1] - a[1])[0];
+  const topBikeName = topBikeEntry ? getBikeName(topBikeEntry[0]) : '—';
+  const topBikeKm = topBikeEntry ? topBikeEntry[1] : 0;
+
+  // Top moments
+  const longestBike = [...bikeActs].sort((a, b) => (Number(b.km) || 0) - (Number(a.km) || 0))[0] || null;
+  const biggestClimb = [...allYearActs].sort((a, b) => (Number(b.elev) || 0) - (Number(a.elev) || 0))[0] || null;
+  const highestPt = [...allYearActs].filter(a => a.metrics?.maxElev > 0).sort((a, b) => b.metrics.maxElev - a.metrics.maxElev)[0] || null;
+  const fastestBike = [...bikeActs].filter(a => (Number(a.km) || 0) >= 20 && (Number(a.sec) || 0) > 0)
+    .sort((a, b) => (b.km / b.sec) - (a.km / a.sec))[0] || null;
+  const withTemp = allYearActs.filter(a => a.category !== 'indoor' && getExplorerMetricValue(a, 'temp') !== null);
+  const coldest = [...withTemp].sort((a, b) => Number(a.temp) - Number(b.temp))[0] || null;
+  const hottest = [...withTemp].sort((a, b) => Number(b.temp) - Number(a.temp))[0] || null;
+
+  // Best month & best week
+  const moKm = new Array(12).fill(0), moCnt = new Array(12).fill(0);
+  const wkKm = new Map();
+  const partnerCnt = new Map();
+  for (const a of bikeActs) {
+    const p = parseDateParts(a.date);
+    moKm[p.m - 1] += Number(a.km) || 0;
+    moCnt[p.m - 1]++;
+    const wk = getIsoWeek(p.y, p.m, p.d);
+    wkKm.set(wk, (wkKm.get(wk) || 0) + (Number(a.km) || 0));
+  }
+  for (const a of allYearActs) {
+    for (const pt of (a.partners || [])) partnerCnt.set(pt, (partnerCnt.get(pt) || 0) + 1);
+  }
+  let bestMoIdx = -1;
+  for (let i = 0; i < 12; i++) if (moKm[i] > 0 && (bestMoIdx < 0 || moKm[i] > moKm[bestMoIdx])) bestMoIdx = i;
+  const bestWeek = [...wkKm.entries()].sort((a, b) => b[1] - a[1])[0] || null;
+  const topPartner = [...partnerCnt.entries()].sort((a, b) => b[1] - a[1])[0] || null;
+
+  return {
+    y, bKm, bEl, bSec, bCnt, bCent, bAvgKm, bAvgSpd, eddY,
+    prevKm, prevEl, prevSec, prevCnt, prevActiveDays,
+    activeDays: activeDaysSet.size, totalDaysInY, allActsCount: allYearActs.length,
+    allSec, allStreak, sportShares,
+    topBikeName, topBikeKm, mtbKm, roadKm,
+    longestBike, biggestClimb, highestPt, fastestBike, coldest, hottest,
+    bestMoIdx, bestMoKm: bestMoIdx >= 0 ? moKm[bestMoIdx] : 0, bestMoCnt: bestMoIdx >= 0 ? moCnt[bestMoIdx] : 0,
+    bestWeek, topPartner
+  };
+}
+
+function fmtDeltaPill(cur, prev) {
+  if (!prev || prev <= 0) return '';
+  const pct = ((cur - prev) / prev) * 100;
+  const cls = pct > 1 ? 'up' : (pct < -1 ? 'down' : 'flat');
+  return `<span class="delta-pill ${cls}">${pct >= 0 ? '+' : ''}${fmtNum(pct, 1)} %</span>`;
+}
+
+function renderAnnualRecap() {
+  const years = getAllYears();
+  if (!years.includes(state.recapYear)) state.recapYear = getLatestActiveYear();
+  const sel = document.getElementById('recapYearSelect');
+  sel.innerHTML = [...years].reverse().map(y => `<option value="${y}" ${y === state.recapYear ? 'selected' : ''}>${y}</option>`).join('');
+
+  const d = buildAnnualRecapData(state.recapYear);
+  const pctDays = (d.activeDays / d.totalDaysInY) * 100;
+  const mtbRoadSum = d.mtbKm + d.roadKm;
+  const mtbPct = mtbRoadSum > 0 ? Math.round((d.mtbKm / mtbRoadSum) * 100) : 0;
+  const roadPct = mtbRoadSum > 0 ? (100 - mtbPct) : 0;
+
+  const sportStrip = d.allSec > 0
+    ? d.sportShares.map(s => {
+        const w = (s.sec / d.allSec) * 100;
+        return `<div style="width:${w.toFixed(2)}%; background:${s.cm.color};" title="${s.cm.icon} ${s.cm.label}: ${fmtNum(s.sec / 3600, 1)} h (${fmtNum(w, 1)} %)"></div>`;
+      }).join('')
+    : '';
+
+  const sportLegend = d.sportShares.map(s => {
+    const pct = d.allSec > 0 ? (s.sec / d.allSec) * 100 : 0;
+    return `<span class="hm-leg-item"><span class="hm-swatch" style="background:${s.cm.color}"></span>${s.cm.icon} <strong>${s.cm.label}</strong>: ${s.count}× (${fmtNum(s.sec / 3600, 1)} h · ${fmtNum(pct, 0)} %)</span>`;
+  }).join('');
+
+  const momentItem = (ico, label, val, sub, actObj) => `
+    <div class="moment-card ${actObj ? 'clickable' : ''}" ${actObj ? `onclick="openActivityModal('${actObj.id}')"` : ''}>
+      <span class="fc-label">${ico} ${label}</span>
+      <strong style="font-size:15px;">${val}</strong>
+      <span class="card-sub">${sub}</span>
+    </div>`;
+
+  document.getElementById('recapContent').innerHTML = `
+    <div class="recap-banner">
+      <div>
+        <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--accent); letter-spacing:0.8px;">BikeMAP · Sezónna bilancia</div>
+        <h2 style="margin:2px 0 4px; font-size:26px; letter-spacing:-0.5px;">Sezóna ${d.y} v skratke</h2>
+        <div class="card-sub">Aktívny pohyb počas <strong>${d.activeDays} dní</strong> (${fmtNum(pctDays, 1)} % roka) · spolu <strong>${d.allActsCount}</strong> športových aktivít · <strong>${fmtNum(d.allSec / 3600, 1)} hodín</strong></div>
+      </div>
+      <div style="text-align:right;">
+        <div class="card-sub">Ročné Eddingtonovo číslo</div>
+        <div style="font-size:34px; font-weight:900; font-family:var(--mono); color:var(--green); line-height:1.05;">E = ${d.eddY}</div>
+        <div class="card-sub">${d.bCent}× etapa 100+ km</div>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><span class="kpi-label">🚴 Cyklo km</span><span class="kpi-val">${fmtNum(d.bKm, 1)}</span><span class="kpi-sub">vs. ${d.y - 1} ${fmtDeltaPill(d.bKm, d.prevKm)}</span></div>
+      <div class="kpi"><span class="kpi-label">⛰️ Nastúpané</span><span class="kpi-val">${fmtInt(d.bEl)} m</span><span class="kpi-sub">${fmtNum(d.bEl / 1000, 2)} km ${fmtDeltaPill(d.bEl, d.prevEl)}</span></div>
+      <div class="kpi"><span class="kpi-label">⏱️ Cyklo hodiny</span><span class="kpi-val">${fmtNum(d.bSec / 3600, 1)} h</span><span class="kpi-sub">${fmtTime(d.bSec)} ${fmtDeltaPill(d.bSec, d.prevSec)}</span></div>
+      <div class="kpi"><span class="kpi-label">🔄 Výjazdy (Bike)</span><span class="kpi-val">${d.bCnt}</span><span class="kpi-sub">Ø ${fmtNum(d.bAvgKm, 1)} km · ${fmtNum(d.bAvgSpd, 1)} km/h ${fmtDeltaPill(d.bCnt, d.prevCnt)}</span></div>
+      <div class="kpi"><span class="kpi-label">🟩 Aktívne dni</span><span class="kpi-val">${d.activeDays}</span><span class="kpi-sub">${fmtNum(pctDays, 1)} % roka ${fmtDeltaPill(d.activeDays, d.prevActiveDays)}</span></div>
+      <div class="kpi"><span class="kpi-label">🔥 Najdlhšia séria</span><span class="kpi-val">${d.allStreak.len} dní</span><span class="kpi-sub">${d.allStreak.len ? `${d.allStreak.start} → ${d.allStreak.end}` : '—'}</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header" style="margin-bottom:6px;">
+        <h3 class="card-title">🌐 Pomer športov a bicyklov v roku ${d.y}</h3>
+        <span class="card-sub">Bicykle: <strong>${esc(d.topBikeName)}</strong> (${fmtNum(d.topBikeKm, 0)} km) · MTB <strong>${mtbPct} %</strong> / Cesta <strong>${roadPct} %</strong></span>
+      </div>
+      <div class="sport-bar-strip">${sportStrip}</div>
+      <div class="hm-legend" style="margin-top:8px;">${sportLegend || '<span class="muted">Bez športových záznamov</span>'}</div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">🌟 Najväčšie momenty sezóny ${d.y}</h3><span class="card-sub">Kliknutím na kartu otvoríte detail aktivity</span></div>
+      <div class="grid-3">
+        ${momentItem('📏', 'Najdlhší výjazd', d.longestBike ? `${fmtNum(d.longestBike.km, 2)} km` : '—', d.longestBike ? `${d.longestBike.date} · ${esc(d.longestBike.title)}` : 'Bez dát', d.longestBike)}
+        ${momentItem('⛰️', 'Najväčšie prevýšenie', d.biggestClimb && d.biggestClimb.elev > 0 ? `${fmtInt(d.biggestClimb.elev)} m` : '—', d.biggestClimb ? `${d.biggestClimb.date} · ${esc(d.biggestClimb.title)}` : 'Bez dát', d.biggestClimb)}
+        ${momentItem('🏔️', 'Najvyšší dosiahnutý bod', d.highestPt ? `${fmtInt(d.highestPt.metrics.maxElev)} m n. m.` : '—', d.highestPt ? `${d.highestPt.date} · ${esc(d.highestPt.title)}` : 'Bez dát o nadm. výške', d.highestPt)}
+        ${momentItem('⚡', 'Najrýchlejší výjazd (≥ 20 km)', d.fastestBike ? `${fmtNum(d.fastestBike.km / (d.fastestBike.sec / 3600), 2)} km/h` : '—', d.fastestBike ? `${d.fastestBike.date} · ${esc(d.fastestBike.title)} (${fmtNum(d.fastestBike.km, 1)} km)` : 'Bez dát', d.fastestBike)}
+        ${momentItem('📅', 'Najsilnejší mesiac', d.bestMoIdx >= 0 ? `${MONTHS_FULL[d.bestMoIdx]} (${fmtNum(d.bestMoKm, 1)} km)` : '—', d.bestMoIdx >= 0 ? `${d.bestMoCnt} cyklo-výjazdov` : 'Bez dát', null)}
+        ${momentItem('🗓️', 'Najsilnejší týždeň', d.bestWeek ? `${d.bestWeek[0]}. týždeň (${fmtNum(d.bestWeek[1], 1)} km)` : '—', d.topPartner ? `👥 Najčastejší parťák: ${esc(d.topPartner[0])} (${d.topPartner[1]}×)` : 'Bez priradených parťákov', null)}
+        ${momentItem('🥶', 'Najchladnejší výjazd', d.coldest ? `${fmtNum(Number(d.coldest.temp), 1)} °C` : '—', d.coldest ? `${d.coldest.date} · ${esc(d.coldest.title)}` : 'Bez teploty', d.coldest)}
+        ${momentItem('🥵', 'Najteplejší výjazd', d.hottest ? `${fmtNum(Number(d.hottest.temp), 1)} °C` : '—', d.hottest ? `${d.hottest.date} · ${esc(d.hottest.title)}` : 'Bez teploty', d.hottest)}
+        ${momentItem('🚲', 'Hlavný bicykel sezóny', esc(d.topBikeName), `${fmtNum(d.topBikeKm, 1)} km · Pomer MTB ${mtbPct}% / Cesta ${roadPct}%`, null)}
+      </div>
+    </div>
+  `;
+}
+
+function exportRecapPng() {
+  const d = buildAnnualRecapData(state.recapYear);
+  const W = 1200, H = 1380;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+
+  // Background
+  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0, '#0b1016');
+  bgGrad.addColorStop(1, '#141e2b');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  const rr = (x, y, w, h, r, fill, stroke) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+  };
+
+  // Header Banner
+  const hdrGrad = ctx.createLinearGradient(50, 46, W - 50, 210);
+  hdrGrad.addColorStop(0, 'rgba(2,132,199,0.32)');
+  hdrGrad.addColorStop(1, 'rgba(34,197,94,0.22)');
+  rr(50, 46, W - 100, 172, 18, hdrGrad, 'rgba(56,189,248,0.55)');
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = '700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.fillText('BIKEMAP · ROČNÁ BILANCIA SEZÓNY', 84, 92);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '800 54px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.fillText(`Sezóna ${d.y}`, 84, 154);
+
+  const pctDays = ((d.activeDays / d.totalDaysInY) * 100).toFixed(1);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '500 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.fillText(`${d.activeDays} aktívnych dní (${pctDays} % roka)  ·  ${d.allActsCount} aktivít  ·  ${(d.allSec / 3600).toFixed(1)} hodín pohybu`, 84, 194);
+
+  // Eddington badge on right
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '700 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.fillText('ROČNÉ EDDINGTONOVO ČÍSLO', W - 84, 102);
+  ctx.fillStyle = '#22c55e';
+  ctx.font = '900 56px Consolas, Menlo, monospace';
+  ctx.fillText(`E = ${d.eddY}`, W - 84, 162);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '600 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.fillText(`${d.bCent}× etapa 100+ km`, W - 84, 194);
+  ctx.textAlign = 'left';
+
+  // 6 KPI Cards (3 x 2)
+  const kpis = [
+    { lbl: 'CYKLO KILOMETRE', val: `${fmtNum(d.bKm, 1)} km`, sub: `Ø ${fmtNum(d.bAvgKm, 1)} km / výjazd`, col: '#38bdf8' },
+    { lbl: 'NASTÚPANÉ PREVÝŠENIE', val: `${fmtInt(d.bEl)} m`, sub: `${fmtNum(d.bEl / 1000, 2)} výškových km`, col: '#22c55e' },
+    { lbl: 'CYKLO HODINY', val: `${fmtNum(d.bSec / 3600, 1)} h`, sub: `Ø rýchlosť ${fmtNum(d.bAvgSpd, 1)} km/h`, col: '#f59e0b' },
+    { lbl: 'POČET VÝJAZDOV (BIKE)', val: `${d.bCnt}`, sub: `100+ km etapy: ${d.bCent}`, col: '#60a5fa' },
+    { lbl: 'NAJDLHŠIA SÉRIA DNÍ', val: `${d.allStreak.len} dní`, sub: d.allStreak.len ? `${d.allStreak.start} → ${d.allStreak.end}` : '—', col: '#f97316' },
+    { lbl: 'HLAVNÝ BICYKEL', val: d.topBikeName.slice(0, 20), sub: `${fmtNum(d.topBikeKm, 0)} km`, col: '#c084fc' }
+  ];
+  kpis.forEach((k, i) => {
+    const colIdx = i % 3, rowIdx = Math.floor(i / 3);
+    const x = 50 + colIdx * 374, y = 248 + rowIdx * 158;
+    rr(x, y, 352, 138, 14, '#1b2430', '#2a3748');
+    ctx.fillStyle = '#8b9bb0';
+    ctx.font = '700 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(k.lbl, x + 22, y + 36);
+    ctx.fillStyle = k.col;
+    ctx.font = '800 34px Consolas, Menlo, monospace';
+    ctx.fillText(k.val, x + 22, y + 84);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '500 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(k.sub, x + 22, y + 116);
+  });
+
+  // Sport Share Strip
+  rr(50, 580, W - 100, 152, 14, '#1b2430', '#2a3748');
+  ctx.fillStyle = '#e6edf3';
+  ctx.font = '700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.fillText('Rozloženie športov (podľa času)', 76, 620);
+  let barX = 76;
+  const barW = W - 152;
+  for (const s of d.sportShares) {
+    const w = d.allSec > 0 ? (s.sec / d.allSec) * barW : 0;
+    ctx.fillStyle = s.cm.color;
+    ctx.fillRect(barX, 640, Math.max(2, w), 24);
+    barX += w;
+  }
+  let legX = 76, legY = 700;
+  ctx.font = '600 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  for (const s of d.sportShares.slice(0, 6)) {
+    const txt = `${s.cm.label}: ${s.count}× (${(s.sec / 3600).toFixed(0)}h)`;
+    ctx.fillStyle = s.cm.color;
+    ctx.fillRect(legX, legY - 14, 14, 14);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText(txt, legX + 22, legY);
+    legX += ctx.measureText(txt).width + 44;
+    if (legX > W - 220) { legX = 76; legY += 28; }
+  }
+
+  // Highlights list
+  rr(50, 756, W - 100, 535, 14, '#1b2430', '#2a3748');
+  ctx.fillStyle = '#e6edf3';
+  ctx.font = '700 24px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.fillText(`Najväčšie momenty sezóny ${d.y}`, 76, 804);
+
+  const moments = [
+    ['Najdlhší výjazd', d.longestBike ? `${fmtNum(d.longestBike.km, 2)} km — ${d.longestBike.title} (${d.longestBike.date})` : '—'],
+    ['Najväčšie prevýšenie', d.biggestClimb && d.biggestClimb.elev > 0 ? `${fmtInt(d.biggestClimb.elev)} m — ${d.biggestClimb.title} (${d.biggestClimb.date})` : '—'],
+    ['Najvyšší bod n. m.', d.highestPt ? `${fmtInt(d.highestPt.metrics.maxElev)} m n. m. — ${d.highestPt.title} (${d.highestPt.date})` : '—'],
+    ['Najrýchlejší (≥ 20 km)', d.fastestBike ? `${fmtNum(d.fastestBike.km / (d.fastestBike.sec / 3600), 2)} km/h — ${d.fastestBike.title} (${d.fastestBike.date})` : '—'],
+    ['Najsilnejší mesiac', d.bestMoIdx >= 0 ? `${MONTHS_FULL[d.bestMoIdx]} — ${fmtNum(d.bestMoKm, 1)} km (${d.bestMoCnt} jázd)` : '—'],
+    ['Najsilnejší týždeň', d.bestWeek ? `${d.bestWeek[0]}. týždeň — ${fmtNum(d.bestWeek[1], 1)} km` : '—'],
+    ['Extrémy teploty', `${d.coldest ? fmtNum(Number(d.coldest.temp), 1) + ' °C' : '—'}  až  ${d.hottest ? fmtNum(Number(d.hottest.temp), 1) + ' °C' : '—'}`],
+    ['Najčastejší parťák', d.topPartner ? `${d.topPartner[0]} (${d.topPartner[1]} spoločných výjazdov)` : '—']
+  ];
+  moments.forEach(([lbl, val], idx) => {
+    const ry = 852 + idx * 52;
+    ctx.fillStyle = '#8b9bb0';
+    ctx.font = '700 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(lbl, 76, ry);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '600 19px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    const clipped = val.length > 68 ? val.slice(0, 67) + '…' : val;
+    ctx.fillText(clipped, 330, ry);
+    if (idx < moments.length - 1) {
+      ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(76, ry + 16); ctx.lineTo(W - 76, ry + 16); ctx.stroke();
+    }
+  });
+
+  // Footer
+  ctx.fillStyle = '#64748b';
+  ctx.font = '600 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.fillText(`Vygenerované v BikeMAP v1.0 · ${new Date().toISOString().slice(0, 10)}`, 50, H - 36);
+
+  const a = document.createElement('a');
+  a.href = cv.toDataURL('image/png');
+  a.download = `BikeMAP_Bilancia_${d.y}.png`;
+  a.click();
+  showToast(`Karta sezóny ${d.y} uložená ako PNG`);
+}
 
 applyTheme(localStorage.getItem(LS_THEME_KEY) || 'dark');
 initDataLoad();
