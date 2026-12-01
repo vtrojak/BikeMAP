@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BikeMAP v0.4 — Digitálna cyklistická a outdoorová kronika</title>
+  <title>BikeMAP v0.5 — Digitálna cyklistická a outdoorová kronika</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -242,12 +242,16 @@
     .cat-hike { background: rgba(34, 197, 94, 0.16); color: #22c55e; }
     .cat-run { background: rgba(249, 115, 22, 0.16); color: #fb923c; }
     .cat-indoor { background: rgba(236, 72, 153, 0.16); color: #f472b6; }
+    .cat-tennis { background: rgba(132, 204, 22, 0.18); color: #a3e635; }
+    .cat-ski { background: rgba(6, 182, 212, 0.18); color: #22d3ee; }
     .cat-other { background: rgba(168, 85, 247, 0.16); color: #c084fc; }
     .cat-service { background: rgba(234, 179, 8, 0.18); color: #eab308; }
     [data-theme="light"] .cat-bike { color: #0369a1; }
     [data-theme="light"] .cat-hike { color: #15803d; }
     [data-theme="light"] .cat-run { color: #c2410c; }
     [data-theme="light"] .cat-indoor { color: #be185d; }
+    [data-theme="light"] .cat-tennis { color: #4d7c0f; }
+    [data-theme="light"] .cat-ski { color: #0e7490; }
     [data-theme="light"] .cat-other { color: #7e22ce; }
     [data-theme="light"] .cat-service { color: #a16207; }
 
@@ -413,6 +417,40 @@
       border-radius: 8px; padding: 10px 13px; margin-bottom: 10px; font-size: 12.5px;
     }
     .tag-mini.temp { border-color: rgba(245,158,11,0.45); color: var(--orange); }
+
+    /* v0.5 Multi-Sport Activity Heatmap & Reclassify Banner */
+    .reclass-banner {
+      background: var(--accent-soft); border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: var(--radius); padding: 12px 15px; margin-bottom: 14px;
+    }
+    .heatmap-scroll { overflow-x: auto; padding-bottom: 4px; }
+    .heatmap-wrap { display: inline-flex; flex-direction: column; gap: 4px; min-width: 720px; }
+    .heatmap-months {
+      display: grid; grid-template-columns: 28px repeat(53, 13px); gap: 3px;
+      font-size: 10px; color: var(--text-muted); font-weight: 700;
+    }
+    .heatmap-body { display: flex; gap: 3px; }
+    .heatmap-days {
+      display: grid; grid-template-rows: repeat(7, 13px); gap: 3px; width: 25px;
+      font-size: 9.5px; color: var(--text-muted); text-align: right; padding-right: 3px; line-height: 13px;
+    }
+    .heatmap-grid {
+      display: grid; grid-template-columns: repeat(53, 13px); grid-template-rows: repeat(7, 13px);
+      grid-auto-flow: column; gap: 3px;
+    }
+    .hm-cell {
+      width: 13px; height: 13px; border-radius: 3px; background: var(--bg);
+      border: 1px solid rgba(148, 163, 184, 0.14); transition: transform 0.1s;
+    }
+    .hm-cell.empty-pad { background: transparent; border-color: transparent; }
+    .hm-cell.active { cursor: pointer; border-color: rgba(255,255,255,0.16); }
+    .hm-cell.active:hover { transform: scale(1.28); z-index: 3; border-color: #fff; }
+    .hm-legend {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 10px;
+      font-size: 11.5px; color: var(--text-muted);
+    }
+    .hm-leg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .hm-swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
   </style>
 </head>
 <body>
@@ -423,7 +461,7 @@
 <header class="topbar">
   <div class="brand">
     <span>🚴 BikeMAP</span>
-    <span class="brand-badge">v0.4</span>
+    <span class="brand-badge">v0.5</span>
   </div>
   <div class="topbar-actions">
     <span id="syncPill" class="sync-pill empty"><span class="dot"></span><span id="syncText">Bez dát</span></span>
@@ -659,14 +697,78 @@
   <!-- VIEW 7: OTHER SPORTS, GARAGE & SEARCH -->
   <section id="view-extras" class="view">
     <div class="subtabs">
-      <button class="subtab active" data-esub="hike" onclick="switchExtrasSub('hike')">🥾 Turistika</button>
+      <button class="subtab active" data-esub="multisport" onclick="switchExtrasSub('multisport')">🌐 Všetky športy</button>
+      <button class="subtab" data-esub="hike" onclick="switchExtrasSub('hike')">🥾 Turistika</button>
       <button class="subtab" data-esub="run" onclick="switchExtrasSub('run')">🏃 Beh</button>
-      <button class="subtab" data-esub="indoor" onclick="switchExtrasSub('indoor')">🔥 Indoor / Trenažér</button>
+      <button class="subtab" data-esub="indoor" onclick="switchExtrasSub('indoor')">🔥 Indoor</button>
+      <button class="subtab" data-esub="tennis" onclick="switchExtrasSub('tennis')">🎾 Tenis</button>
+      <button class="subtab" data-esub="ski" onclick="switchExtrasSub('ski')">🎿 Lyžovanie</button>
+      <button class="subtab" data-esub="other" onclick="switchExtrasSub('other')">📌 Ostatné &amp; Zdravie</button>
       <button class="subtab" data-esub="garage" onclick="switchExtrasSub('garage')">🚲 Garáž &amp; Servis</button>
       <button class="subtab" data-esub="search" onclick="switchExtrasSub('search')">🔍 Hľadanie, Polom &amp; Parťáci</button>
     </div>
 
-    <div id="extras-sport">
+    <div id="reclassBannerWrap"></div>
+
+    <div id="extras-multisport">
+      <div class="card" style="padding:12px 16px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+          <div>
+            <h3 class="card-title">🌐 Celkový prehľad všetkých športov (Multi-sport)</h3>
+            <div class="card-sub">Kompletný pohyb na jednom mieste (Cyklo, Turistika, Beh, Indoor, Tenis, Lyžovanie, Fitness) · cyklo-karty 1 – 6 zostávajú 100 % čisté</div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <strong>Obdobie:</strong>
+            <select id="multiYearSelect" onchange="onMultiYearChange()"></select>
+            <button class="sm garmin-btn" onclick="openGarminImportModal('json')" title="Doplniť z Garmin JSON tenis, lyžovanie alebo dlhšiu chôdzu">⌚ Doplniť športy z Garminu</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="multiKpis"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title" id="multiHeatmapTitle">🟩 Ročná mapa aktivity (52 týždňov)</h3>
+            <div class="card-sub" id="multiHeatmapSub">Každý štvorček = 1 deň · farba podľa hlavného športu, intenzita podľa trvania · kliknutím zobrazíte deň v denníku</div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <strong>Rok mapy:</strong>
+            <select id="multiHeatmapYear" onchange="onMultiHeatmapYearChange()"></select>
+          </div>
+        </div>
+        <div id="multiHeatmapBox"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">📊 Aktívne hodiny po rokoch podľa športu</h3></div>
+          <div class="chart-box"><canvas id="ch_multi_years"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 class="card-title" id="multiShareTitle">🍩 Pomer športov podľa času</h3></div>
+          <div class="chart-box"><canvas id="ch_multi_share"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title" id="multiSeasonTitle">📅 Mesačná sezónnosť športov (hodiny JAN – DEC)</h3>
+            <div class="card-sub">Striedanie letnej cyklistiky / antuky so zimnou turistikou, halou, trenažérom a lyžovaním</div>
+          </div>
+        </div>
+        <div class="chart-box short"><canvas id="ch_multi_months"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="card-title" id="multiTableTitle">📋 Súhrnná tabuľka všetkých športov</h3></div>
+        <div class="table-wrap" id="multiTableWrap"></div>
+      </div>
+    </div>
+
+    <div id="extras-sport" style="display:none;">
       <div class="kpi-grid" id="sportKpis"></div>
       <div class="grid-2">
         <div class="card"><div class="card-header"><h3 class="card-title" id="sportChartTitle1">Ročný prehľad</h3></div><div class="chart-box short"><canvas id="ch_sport_y"></canvas></div></div>
@@ -675,7 +777,12 @@
       <div class="card">
         <div class="card-header">
           <h3 class="card-title" id="sportListTitle">Záznamy</h3>
-          <div style="display:flex; gap:8px; align-items:center;">
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <select id="sportOtherSubFilter" style="display:none;" onchange="renderExtrasSport()">
+              <option value="all">Všetky ostatné</option>
+              <option value="sport">🏋️ Len športové (kardio / fitness / plávanie)</option>
+              <option value="health">🩹 Len zdravie, choroby &amp; úrazy</option>
+            </select>
             <select id="sportYearFilter" onchange="renderExtrasSport()"></select>
             <button class="sm primary" onclick="openActivityModal(null, null, state.extrasSub)">+ Pridať</button>
           </div>
@@ -763,7 +870,9 @@
               <option value="hike">Turistika</option>
               <option value="run">Beh</option>
               <option value="indoor">Indoor / Trenažér</option>
-              <option value="other">Ostatné</option>
+              <option value="tennis">🎾 Tenis</option>
+              <option value="ski">🎿 Lyžovanie</option>
+              <option value="other">📌 Ostatné &amp; Zdravie</option>
             </select>
           </div>
           <div class="field"><label>Bicykel</label><select id="qBike" onchange="renderSearch()"></select></div>
@@ -832,7 +941,9 @@
             <option value="hike">🥾 Turistika</option>
             <option value="run">🏃 Beh</option>
             <option value="indoor">🔥 Indoor / Trenažér</option>
-            <option value="other">🎿 Ostatné (lyže, úraz...)</option>
+            <option value="tennis">🎾 Tenis</option>
+            <option value="ski">🎿 Lyžovanie / Skialp</option>
+            <option value="other">📌 Ostatné (fitness, plávanie, zdravie/úraz...)</option>
           </select>
         </div>
         <div class="field" style="grid-column: span 2;">
@@ -1059,13 +1170,16 @@ const MONTHS_SHORT = ['JAN','FEB','MAR','APR','MÁJ','JÚN','JÚL','AUG','SEP','
 const MONTHS_FULL  = ['Január','Február','Marec','Apríl','Máj','Jún','Júl','August','September','Október','November','December'];
 const WEEKDAYS     = ['Ne','Po','Ut','St','Št','Pi','So'];
 const CAT_META = {
-  bike:    { label: 'Cyklo',     icon: '🚴', cls: 'cat-bike' },
-  hike:    { label: 'Turistika', icon: '🥾', cls: 'cat-hike' },
-  run:     { label: 'Beh',       icon: '🏃', cls: 'cat-run' },
-  indoor:  { label: 'Indoor',    icon: '🔥', cls: 'cat-indoor' },
-  other:   { label: 'Ostatné',   icon: '🎿', cls: 'cat-other' },
-  service: { label: 'Servis',    icon: '🔧', cls: 'cat-service' }
+  bike:    { label: 'Cyklo',     icon: '🚴', cls: 'cat-bike',    color: '#38bdf8' },
+  hike:    { label: 'Turistika', icon: '🥾', cls: 'cat-hike',    color: '#22c55e' },
+  run:     { label: 'Beh',       icon: '🏃', cls: 'cat-run',     color: '#f97316' },
+  indoor:  { label: 'Indoor',    icon: '🔥', cls: 'cat-indoor',  color: '#ec4899' },
+  tennis:  { label: 'Tenis',     icon: '🎾', cls: 'cat-tennis',  color: '#84cc16' },
+  ski:     { label: 'Lyžovanie', icon: '🎿', cls: 'cat-ski',     color: '#06b6d4' },
+  other:   { label: 'Ostatné',   icon: '📌', cls: 'cat-other',   color: '#a855f7' },
+  service: { label: 'Servis',    icon: '🔧', cls: 'cat-service', color: '#eab308' }
 };
+const SPORT_ORDER = ['bike', 'hike', 'tennis', 'indoor', 'ski', 'run', 'other'];
 
 const YEAR_PALETTE = [
   '#94a3b8','#64748b','#06b6d4','#0ea5e9','#3b82f6','#6366f1','#8b5cf6','#a855f7',
@@ -1079,7 +1193,7 @@ const MONTH_PALETTE = [
 
 function createEmptyDb() {
   return {
-    meta: { version: '0.4', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
+    meta: { version: '0.5', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
     catalogs: {
       bikes: [
         { id: 'comp1998',  name: 'Comp 1998',              type: 'mtb',    year: 1998, color: '#94a3b8' },
@@ -1130,7 +1244,11 @@ const state = {
   remotePendingDb: null,
   view: 'overview',
   compareSub: 'km',
-  extrasSub: 'hike',
+  extrasSub: 'multisport',
+  multiYear: 'all',
+  multiHeatmapYear: new Date().getFullYear(),
+  reclassExpanded: false,
+  reclassSelected: null,
   selectedYears: new Set(),
   diaryYear: new Date().getFullYear(),
   diaryMonth: new Date().getMonth() + 1,
@@ -1273,7 +1391,7 @@ function refreshDbSizeEstimate() {
 
 function persistLocal(incrementDirty = false) {
   if (incrementDirty) state.dirtyCount++;
-  state.db.meta.version = '0.4';
+  state.db.meta.version = '0.5';
   state.db.meta.updatedAt = new Date().toISOString();
   try { localStorage.setItem(LS_DIRTY_KEY, String(state.dirtyCount)); } catch (e) {}
   refreshDbSizeEstimate();
@@ -1739,6 +1857,7 @@ function afterDbLoaded() {
   state.profileYear = latestActive;
   state.goalsYear = latestActive;
   state.garageYear = latestActive;
+  state.multiHeatmapYear = latestActive;
 
   refreshDbSizeEstimate();
   updateSyncPill();
@@ -1980,7 +2099,8 @@ function renderDiary() {
   const cats = [
     { id: 'all', label: 'Všetko' }, { id: 'bike', label: '🚴 Cyklo' },
     { id: 'hike', label: '🥾 Turistika' }, { id: 'run', label: '🏃 Beh' },
-    { id: 'indoor', label: '🔥 Indoor' }, { id: 'other', label: '🎿 Ostatné' }
+    { id: 'indoor', label: '🔥 Indoor' }, { id: 'tennis', label: '🎾 Tenis' },
+    { id: 'ski', label: '🎿 Lyže' }, { id: 'other', label: '📌 Ostatné' }
   ];
   document.getElementById('diaryCatFilters').innerHTML = cats.map(c =>
     `<button class="sm ${state.diaryCatFilter === c.id ? 'primary' : ''}" onclick="state.diaryCatFilter='${c.id}';renderDiary();">${c.label}</button>`
@@ -2003,6 +2123,8 @@ function renderDiary() {
   const mHike = mActsAll.filter(a => a.category === 'hike');
   const mRun  = mActsAll.filter(a => a.category === 'run');
   const mInd  = mActsAll.filter(a => a.category === 'indoor');
+  const mTen  = mActsAll.filter(a => a.category === 'tennis');
+  const mSki  = mActsAll.filter(a => a.category === 'ski');
 
   const bKm = mBike.reduce((s, a) => s + (Number(a.km) || 0), 0);
   const bSec = mBike.reduce((s, a) => s + (Number(a.sec) || 0), 0);
@@ -2016,6 +2138,8 @@ function renderDiary() {
   if (mHike.length) extraParts.push(`🥾 Turistika: <strong>${mHike.length}x</strong> (${fmtNum(mHike.reduce((s,a)=>s+(Number(a.km)||0),0),1)} km)`);
   if (mRun.length)  extraParts.push(`🏃 Beh: <strong>${mRun.length}x</strong> (${fmtNum(mRun.reduce((s,a)=>s+(Number(a.km)||0),0),1)} km)`);
   if (mInd.length)  extraParts.push(`🔥 Indoor: <strong>${mInd.length}x</strong> (${fmtTime(mInd.reduce((s,a)=>s+(Number(a.sec)||0),0))})`);
+  if (mTen.length)  extraParts.push(`🎾 Tenis: <strong>${mTen.length}x</strong> (${fmtTime(mTen.reduce((s,a)=>s+(Number(a.sec)||0),0))})`);
+  if (mSki.length)  extraParts.push(`🎿 Lyžovanie: <strong>${mSki.length}x</strong> (${fmtNum(mSki.reduce((s,a)=>s+(Number(a.km)||0),0),1)} km)`);
   if (extraParts.length) {
     extraStrip = `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border); font-size:12px; display:flex; flex-wrap:wrap; gap:14px;">
       <span class="muted">Ostatné aktivity v ${MONTHS_FULL[state.diaryMonth-1]} (mimo cyklo štatistík):</span> ${extraParts.join(' · ')}
@@ -2423,10 +2547,130 @@ function renderYearProfile() {
 /* ============================================================================
    13. VIEW 7: OTHER SPORTS (HIKE/RUN/INDOOR), EXPANDED GARAGE & SEARCH
    ============================================================================ */
+function isHealthOnlyRecord(a) {
+  if (!a || a.category !== 'other') return false;
+  const noDistTime = (Number(a.km) || 0) === 0 && (Number(a.sec) || 0) === 0;
+  return !!a.flags?.injury || noDistTime;
+}
+
+function isTennisOutdoor(a) {
+  const txt = `${a.title || ''} ${a.note || ''}`.toLowerCase();
+  if (txt.includes('hala') || txt.includes('indoor') || txt.includes('nafuk')) return false;
+  if (txt.includes('antuk') || txt.includes('vonk') || txt.includes('outdoor')) return true;
+  if (a.track && a.track.length > 4) return true;
+  const m = parseDateParts(a.date).m;
+  return m >= 5 && m <= 10;
+}
+
+function findReclassifiableActivities() {
+  const items = [];
+  for (const a of state.db.activities) {
+    const gt = String(a.garminType || '').toLowerCase();
+    const title = String(a.title || '').toLowerCase();
+    if (a.category === 'other') {
+      if (gt.includes('ski') || gt.includes('snowboard') || title.includes('lyž') || title.includes('skialp') || title.includes('bežk')) {
+        items.push({ act: a, from: 'other', to: 'ski', reason: gt.includes('ski') ? `Garmin: ${a.garminType}` : 'Názov obsahuje lyžovanie' });
+      } else if (gt.includes('tennis') || title.includes('tenis')) {
+        items.push({ act: a, from: 'other', to: 'tennis', reason: gt.includes('tennis') ? `Garmin: ${a.garminType}` : 'Názov obsahuje tenis' });
+      }
+    } else if (a.category === 'hike') {
+      if (gt.includes('running') || /\b(beh|run)\b/i.test(title) || title.includes('(beh)')) {
+        items.push({ act: a, from: 'hike', to: 'run', reason: gt.includes('running') ? `Garmin: ${a.garminType}` : 'Názov obsahuje beh/run' });
+      }
+    }
+  }
+  return items.sort((x, y) => x.act.date.localeCompare(y.act.date));
+}
+
+function renderReclassBanner() {
+  const wrap = document.getElementById('reclassBannerWrap');
+  if (!wrap) return;
+  const list = findReclassifiableActivities();
+  if (!list.length) {
+    wrap.innerHTML = '';
+    state.reclassSelected = null;
+    return;
+  }
+  if (!state.reclassSelected) {
+    state.reclassSelected = new Set(list.map(x => x.act.id));
+  } else {
+    const valid = new Set(list.map(x => x.act.id));
+    for (const id of Array.from(state.reclassSelected)) {
+      if (!valid.has(id)) state.reclassSelected.delete(id);
+    }
+  }
+
+  const byTo = {};
+  for (const x of list) byTo[x.to] = (byTo[x.to] || 0) + 1;
+  const summaryParts = Object.entries(byTo).map(([k, cnt]) => {
+    const cm = CAT_META[k] || CAT_META.other;
+    return `<strong>${cnt}× ${cm.icon} ${cm.label}</strong>`;
+  });
+
+  let previewHtml = '';
+  if (state.reclassExpanded) {
+    previewHtml = `<div class="table-wrap" style="max-height:240px; margin-top:10px; background:var(--bg-card);">
+      <table><thead><tr><th style="width:30px;"></th><th>Dátum</th><th>Názov</th><th>Zmena kategórie</th><th>Dôvod</th></tr></thead><tbody>
+      ${list.map(x => {
+        const cFrom = CAT_META[x.from] || CAT_META.other;
+        const cTo = CAT_META[x.to] || CAT_META.other;
+        const ch = state.reclassSelected.has(x.act.id);
+        return `<tr>
+          <td><input type="checkbox" ${ch ? 'checked' : ''} onchange="toggleReclassItem('${x.act.id}', this.checked)" /></td>
+          <td style="white-space:nowrap;">${x.act.date}</td>
+          <td><strong>${esc(x.act.title)}</strong> <span class="muted">(${x.act.km ? fmtNum(x.act.km, 1)+' km' : fmtTime(x.act.sec)})</span></td>
+          <td><span class="badge ${cFrom.cls}">${cFrom.icon} ${cFrom.label}</span> → <span class="badge ${cTo.cls}">${cTo.icon} ${cTo.label}</span></td>
+          <td class="muted" style="font-size:11.5px;">${esc(x.reason)}</td>
+        </tr>`;
+      }).join('')}
+      </tbody></table>
+    </div>`;
+  }
+
+  wrap.innerHTML = `<div class="reclass-banner">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+      <div style="font-size:13px;">
+        <strong>✨ Nájdené existujúce záznamy na preradenie do nových športových kategórií:</strong>
+        ${summaryParts.join(' · ')} <span class="muted">(všetky čísla, mapy aj telemetria zostanú zachované)</span>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="sm" onclick="state.reclassExpanded=!state.reclassExpanded;renderReclassBanner();">${state.reclassExpanded ? '▲ Skryť zoznam' : '👁️ Zobraziť zoznam (' + list.length + ')'}</button>
+        <button class="sm primary" onclick="applySmartReclassify()" ${state.reclassSelected.size === 0 ? 'disabled' : ''}>✨ Preradiť označené (${state.reclassSelected.size})</button>
+      </div>
+    </div>
+    ${previewHtml}
+  </div>`;
+}
+
+function toggleReclassItem(id, checked) {
+  if (!state.reclassSelected) return;
+  if (checked) state.reclassSelected.add(id);
+  else state.reclassSelected.delete(id);
+  renderReclassBanner();
+}
+
+function applySmartReclassify() {
+  const list = findReclassifiableActivities();
+  const sel = state.reclassSelected || new Set(list.map(x => x.act.id));
+  let moved = 0;
+  for (const item of list) {
+    if (!sel.has(item.act.id)) continue;
+    item.act.category = item.to;
+    moved++;
+  }
+  if (!moved) return;
+  state.reclassSelected = null;
+  state.reclassExpanded = false;
+  persistLocal(true);
+  renderCurrentView();
+  showToast(`Preradených ${moved} záznamov do nových kategórií (Lyžovanie / Beh / Tenis)`);
+}
+
 function switchExtrasSub(sub) {
   state.extrasSub = sub;
   document.querySelectorAll('#view-extras .subtab').forEach(b => b.classList.toggle('active', b.dataset.esub === sub));
-  const isSport = ['hike', 'run', 'indoor'].includes(sub);
+  const isSport = ['hike', 'run', 'indoor', 'tennis', 'ski', 'other'].includes(sub);
+  document.getElementById('extras-multisport').style.display = sub === 'multisport' ? 'block' : 'none';
   document.getElementById('extras-sport').style.display  = isSport ? 'block' : 'none';
   document.getElementById('extras-garage').style.display = sub === 'garage' ? 'block' : 'none';
   document.getElementById('extras-search').style.display = sub === 'search' ? 'block' : 'none';
@@ -2434,15 +2678,266 @@ function switchExtrasSub(sub) {
 }
 
 function renderExtras() {
-  if (['hike', 'run', 'indoor'].includes(state.extrasSub)) renderExtrasSport();
+  renderReclassBanner();
+  if (state.extrasSub === 'multisport') renderMultiSport();
+  else if (['hike', 'run', 'indoor', 'tennis', 'ski', 'other'].includes(state.extrasSub)) renderExtrasSport();
   else if (state.extrasSub === 'garage') renderGarage();
   else if (state.extrasSub === 'search') renderSearch();
 }
 
+function onMultiYearChange() {
+  const val = document.getElementById('multiYearSelect').value;
+  state.multiYear = val;
+  if (val !== 'all') state.multiHeatmapYear = Number(val);
+  renderMultiSport();
+}
+
+function onMultiHeatmapYearChange() {
+  state.multiHeatmapYear = Number(document.getElementById('multiHeatmapYear').value);
+  renderMultiSportHeatmap();
+}
+
+function openDateInDiary(iso) {
+  const p = parseDateParts(iso);
+  state.diaryYear = p.y;
+  state.diaryMonth = p.m;
+  state.diaryCatFilter = 'all';
+  switchView('diary');
+}
+
+function renderMultiSport() {
+  const allSportActs = state.db.activities.filter(a => !isHealthOnlyRecord(a));
+  const years = [...new Set(allSportActs.map(a => parseDateParts(a.date).y))].sort((a, b) => a - b);
+  const latestY = years.length ? years[years.length - 1] : getLatestActiveYear();
+
+  const ySel = document.getElementById('multiYearSelect');
+  if (state.multiYear !== 'all' && !years.includes(Number(state.multiYear))) state.multiYear = 'all';
+  ySel.innerHTML = `<option value="all" ${state.multiYear === 'all' ? 'selected' : ''}>Všetky roky (${years[0] || ''} – ${latestY})</option>` +
+    [...years].reverse().map(y => `<option value="${y}" ${String(state.multiYear) === String(y) ? 'selected' : ''}>${y}</option>`).join('');
+
+  if (!years.includes(state.multiHeatmapYear)) state.multiHeatmapYear = latestY;
+  const hmSel = document.getElementById('multiHeatmapYear');
+  hmSel.innerHTML = [...years].reverse().map(y => `<option value="${y}" ${y === state.multiHeatmapYear ? 'selected' : ''}>${y}</option>`).join('');
+
+  const scopeActs = state.multiYear === 'all'
+    ? allSportActs
+    : allSportActs.filter(a => String(parseDateParts(a.date).y) === String(state.multiYear));
+
+  const uniqueDays = new Set(scopeActs.map(a => a.date)).size;
+  const totSec = scopeActs.reduce((s, a) => s + (Number(a.sec) || 0), 0);
+  const totKm = scopeActs.reduce((s, a) => s + (Number(a.km) || 0), 0);
+  const totElev = scopeActs.reduce((s, a) => s + (Number(a.elev) || 0), 0);
+  const totCal = scopeActs.reduce((s, a) => s + (Number(a.metrics?.calories) || 0), 0);
+  const nonBikeCnt = scopeActs.filter(a => a.category !== 'bike').length;
+
+  let daysSub = `${years.length} sezón spolu`;
+  if (state.multiYear !== 'all') {
+    const yNum = Number(state.multiYear);
+    const totalDaysY = isLeapYear(yNum) ? 366 : 365;
+    daysSub = `${fmtNum((uniqueDays / totalDaysY) * 100, 1)} % dní v roku ${yNum}`;
+  }
+
+  document.getElementById('multiKpis').innerHTML = `
+    <div class="kpi"><span class="kpi-label">🟩 Aktívne dni</span><span class="kpi-val">${fmtInt(uniqueDays)}</span><span class="kpi-sub">${daysSub}</span></div>
+    <div class="kpi"><span class="kpi-label">🏅 Športové aktivity</span><span class="kpi-val">${fmtInt(scopeActs.length)}</span><span class="kpi-sub">z toho ${fmtInt(nonBikeCnt)} mimo cyklo</span></div>
+    <div class="kpi"><span class="kpi-label">⏱️ Aktívny čas spolu</span><span class="kpi-val">${fmtNum(totSec / 3600, 1)} h</span><span class="kpi-sub">${fmtTime(totSec)}</span></div>
+    <div class="kpi"><span class="kpi-label">📏 Vzdialenosť spolu</span><span class="kpi-val">${fmtNum(totKm, 1)}</span><span class="kpi-sub">km · ${fmtInt(totElev)} m prevýšenia</span></div>
+    <div class="kpi"><span class="kpi-label">🔥 Spálené kalórie</span><span class="kpi-val">${totCal > 0 ? fmtInt(totCal) : '—'}</span><span class="kpi-sub">kcal (z Garmin záznamov)</span></div>
+  `;
+
+  renderMultiSportHeatmap();
+
+  // 1. Stacked Bar: Active Hours per Year by Sport
+  const yrDatasets = SPORT_ORDER.map(cat => {
+    const cm = CAT_META[cat];
+    const data = years.map(y => allSportActs
+      .filter(a => a.category === cat && parseDateParts(a.date).y === y)
+      .reduce((s, a) => s + (Number(a.sec) || 0), 0) / 3600);
+    return {
+      label: `${cm.icon} ${cm.label}`,
+      data,
+      backgroundColor: cm.color + 'cc',
+      borderColor: cm.color,
+      borderWidth: 1
+    };
+  }).filter(ds => ds.data.some(v => v > 0));
+  makeLineChart('ch_multi_years', years.map(String), yrDatasets, { type: 'bar', stacked: true, allowAvg: false, unit: 'h', dec: 1 });
+
+  // 2. Doughnut: Share of Sports by Active Time
+  const shareRows = SPORT_ORDER.map(cat => {
+    const cm = CAT_META[cat];
+    const hrs = scopeActs.filter(a => a.category === cat).reduce((s, a) => s + (Number(a.sec) || 0), 0) / 3600;
+    return { cat, label: `${cm.icon} ${cm.label}`, color: cm.color, hrs };
+  }).filter(r => r.hrs > 0);
+  const totHrs = totSec / 3600;
+  document.getElementById('multiShareTitle').textContent = `🍩 Pomer športov podľa času (${state.multiYear === 'all' ? 'všetky roky' : state.multiYear})`;
+  makeLineChart('ch_multi_share', shareRows.map(r => r.label), [{
+    data: shareRows.map(r => r.hrs),
+    backgroundColor: shareRows.map(r => r.color + 'dd'),
+    borderColor: 'transparent',
+    borderWidth: 2
+  }], {
+    type: 'doughnut', allowAvg: false,
+    formatVal: v => `${fmtNum(v, 1)} h (${totHrs > 0 ? fmtNum((v / totHrs) * 100, 1) : '0'} %)`
+  });
+
+  // 3. Stacked Bar: Monthly Seasonality JAN-DEC (Hours by Sport)
+  const moDatasets = SPORT_ORDER.map(cat => {
+    const cm = CAT_META[cat];
+    const data = Array.from({ length: 12 }, (_, mIdx) => scopeActs
+      .filter(a => a.category === cat && parseDateParts(a.date).m === mIdx + 1)
+      .reduce((s, a) => s + (Number(a.sec) || 0), 0) / 3600);
+    return {
+      label: `${cm.icon} ${cm.label}`,
+      data,
+      backgroundColor: cm.color + 'cc',
+      borderColor: cm.color,
+      borderWidth: 1
+    };
+  }).filter(ds => ds.data.some(v => v > 0));
+  document.getElementById('multiSeasonTitle').textContent = `📅 Mesačná sezónnosť športov (${state.multiYear === 'all' ? 'všetky roky spolu' : state.multiYear}, hodiny)`;
+  makeLineChart('ch_multi_months', MONTHS_SHORT, moDatasets, { type: 'bar', stacked: true, allowAvg: false, unit: 'h', dec: 1 });
+
+  // 4. Summary Table of All Sports
+  document.getElementById('multiTableTitle').textContent = `📋 Súhrnná tabuľka športov (${state.multiYear === 'all' ? 'všetky roky' : state.multiYear})`;
+  let tbl = `<table><thead><tr>
+    <th>Šport</th><th class="num">Aktivity</th><th class="num">Aktívne dni</th><th class="num">Čas spolu</th>
+    <th class="num">Podiel času</th><th class="num">km</th><th class="num">Prevýšenie (m)</th>
+    <th class="num">Kalórie (kcal)</th><th class="num">Priem. tep</th>
+  </tr></thead><tbody>`;
+
+  for (const cat of SPORT_ORDER) {
+    const list = scopeActs.filter(a => a.category === cat);
+    if (!list.length) continue;
+    const cm = CAT_META[cat];
+    const days = new Set(list.map(a => a.date)).size;
+    const sec = list.reduce((s, a) => s + (Number(a.sec) || 0), 0);
+    const km = list.reduce((s, a) => s + (Number(a.km) || 0), 0);
+    const el = list.reduce((s, a) => s + (Number(a.elev) || 0), 0);
+    const cal = list.reduce((s, a) => s + (Number(a.metrics?.calories) || 0), 0);
+    const hrsArr = list.map(a => a.metrics?.avgHr).filter(v => v > 0).map(Number);
+    const avgHr = hrsArr.length ? Math.round(hrsArr.reduce((s, v) => s + v, 0) / hrsArr.length) : null;
+    const pct = totSec > 0 ? (sec / totSec) * 100 : 0;
+    const clickAction = cat === 'bike' ? "switchView('overview')" : `switchExtrasSub('${cat}')`;
+
+    tbl += `<tr style="cursor:pointer;" onclick="${clickAction}" title="Otvoriť detail kategórie ${cm.label}">
+      <td><span class="badge ${cm.cls}">${cm.icon} ${cm.label}</span></td>
+      <td class="num"><strong>${fmtInt(list.length)}</strong></td>
+      <td class="num">${fmtInt(days)}</td>
+      <td class="num"><strong>${fmtNum(sec / 3600, 1)} h</strong> <span class="muted" style="font-size:11px;">(${fmtTime(sec)})</span></td>
+      <td class="num">${fmtNum(pct, 1)} %</td>
+      <td class="num">${km > 0 ? fmtNum(km, 1) : '—'}</td>
+      <td class="num">${el > 0 ? fmtInt(el) : '—'}</td>
+      <td class="num">${cal > 0 ? fmtInt(cal) : '—'}</td>
+      <td class="num">${avgHr ? avgHr + ' bpm' : '—'}</td>
+    </tr>`;
+  }
+  tbl += `<tr class="summary-row">
+    <td>SPOLU VŠETKY ŠPORTY</td><td class="num">${fmtInt(scopeActs.length)}</td><td class="num">${fmtInt(uniqueDays)}</td>
+    <td class="num">${fmtNum(totSec / 3600, 1)} h</td><td class="num">100,0 %</td>
+    <td class="num">${fmtNum(totKm, 1)}</td><td class="num">${fmtInt(totElev)}</td>
+    <td class="num">${totCal > 0 ? fmtInt(totCal) : '—'}</td><td class="num">—</td>
+  </tr></tbody></table>`;
+  document.getElementById('multiTableWrap').innerHTML = tbl;
+}
+
+function renderMultiSportHeatmap() {
+  const y = state.multiHeatmapYear || getLatestActiveYear();
+  const box = document.getElementById('multiHeatmapBox');
+  const yrActs = state.db.activities.filter(a => !isHealthOnlyRecord(a) && parseDateParts(a.date).y === y);
+
+  const byDate = new Map();
+  for (const a of yrActs) {
+    if (!byDate.has(a.date)) byDate.set(a.date, []);
+    byDate.get(a.date).push(a);
+  }
+
+  // Monday-first grid: Jan 1 offset (Mon=0..Sun=6)
+  const jan1Wd = (new Date(Date.UTC(y, 0, 1)).getUTCDay() + 6) % 7;
+  const totalDays = isLeapYear(y) ? 366 : 365;
+  const cells = [];
+  for (let i = 0; i < jan1Wd; i++) cells.push({ pad: true });
+
+  const monthColStarts = new Array(12).fill(null);
+  let activeDaysY = 0;
+
+  for (let dayIdx = 0; dayIdx < totalDays; dayIdx++) {
+    const dt = new Date(Date.UTC(y, 0, 1 + dayIdx));
+    const m = dt.getUTCMonth();
+    const d = dt.getUTCDate();
+    const iso = `${y}-${pad2(m + 1)}-${pad2(d)}`;
+    const col = Math.floor((jan1Wd + dayIdx) / 7);
+    if (d === 1 && monthColStarts[m] === null) monthColStarts[m] = col;
+    const list = byDate.get(iso) || [];
+    if (list.length) activeDaysY++;
+    cells.push({ pad: false, iso, list });
+  }
+
+  // Month header row (53 cols)
+  const monthLabels = new Array(53).fill('');
+  for (let m = 0; m < 12; m++) {
+    if (monthColStarts[m] !== null && monthColStarts[m] < 53) monthLabels[monthColStarts[m]] = MONTHS_SHORT[m];
+  }
+
+  let gridHtml = '';
+  for (const c of cells) {
+    if (c.pad) {
+      gridHtml += '<div class="hm-cell empty-pad"></div>';
+    } else if (!c.list.length) {
+      gridHtml += `<div class="hm-cell" title="${c.iso} — bez športovej aktivity"></div>`;
+    } else {
+      // Pick dominant sport by duration (fallback to count)
+      const secByCat = {};
+      let totSec = 0;
+      for (const a of c.list) {
+        const s = Number(a.sec) || 1800;
+        secByCat[a.category] = (secByCat[a.category] || 0) + s;
+        totSec += (Number(a.sec) || 0);
+      }
+      const domCat = Object.entries(secByCat).sort((a, b) => b[1] - a[1])[0][0];
+      const col = (CAT_META[domCat] || CAT_META.other).color;
+      const alpha = totSec >= 7200 ? 'ff' : (totSec >= 2700 ? 'c4' : '88');
+      const tipLines = c.list.map(a => {
+        const cm = CAT_META[a.category] || CAT_META.other;
+        return `${cm.icon} ${a.title}${a.km ? ' (' + fmtNum(a.km, 1) + ' km)' : ''}${a.sec ? ' · ' + fmtTime(a.sec) : ''}`;
+      });
+      gridHtml += `<div class="hm-cell active" style="background:${col}${alpha};" title="${esc(c.iso + '\n' + tipLines.join('\n'))}" onclick="openDateInDiary('${c.iso}')"></div>`;
+    }
+  }
+
+  const legendHtml = SPORT_ORDER.map(cat => {
+    const cm = CAT_META[cat];
+    return `<span class="hm-leg-item"><span class="hm-swatch" style="background:${cm.color}"></span>${cm.icon} ${cm.label}</span>`;
+  }).join('');
+
+  document.getElementById('multiHeatmapTitle').textContent = `🟩 Ročná mapa aktivity ${y} — ${activeDaysY} aktívnych dní (${fmtNum((activeDaysY / totalDays) * 100, 1)} %)`;
+  box.innerHTML = `
+    <div class="heatmap-scroll">
+      <div class="heatmap-wrap">
+        <div class="heatmap-months"><div></div>${monthLabels.map(l => `<div>${l}</div>`).join('')}</div>
+        <div class="heatmap-body">
+          <div class="heatmap-days"><div>Po</div><div></div><div>St</div><div></div><div>Pi</div><div></div><div>Ne</div></div>
+          <div class="heatmap-grid">${gridHtml}</div>
+        </div>
+      </div>
+    </div>
+    <div class="hm-legend">${legendHtml}<span style="margin-left:auto;">Intenzita: &lt;45 min · 45–120 min · 2+ hod.</span></div>
+  `;
+}
+
 function renderExtrasSport() {
   const cat = state.extrasSub;
-  const meta = CAT_META[cat];
-  const allCat = state.db.activities.filter(a => a.category === cat).sort((a, b) => b.date.localeCompare(a.date));
+  const meta = CAT_META[cat] || CAT_META.other;
+  const otherSubSel = document.getElementById('sportOtherSubFilter');
+  if (otherSubSel) otherSubSel.style.display = cat === 'other' ? 'inline-block' : 'none';
+
+  let allCat = state.db.activities.filter(a => a.category === cat).sort((a, b) => b.date.localeCompare(a.date));
+  const otherMode = cat === 'other' ? (otherSubSel?.value || 'all') : 'all';
+  if (cat === 'other') {
+    if (otherMode === 'sport') allCat = allCat.filter(a => !isHealthOnlyRecord(a));
+    else if (otherMode === 'health') allCat = allCat.filter(a => isHealthOnlyRecord(a));
+  }
+
   const years = [...new Set(allCat.map(a => parseDateParts(a.date).y))].sort((a, b) => a - b);
 
   const ySel = document.getElementById('sportYearFilter');
@@ -2455,52 +2950,155 @@ function renderExtrasSport() {
   const totKm = filtered.reduce((s, a) => s + (Number(a.km) || 0), 0);
   const totSec = filtered.reduce((s, a) => s + (Number(a.sec) || 0), 0);
   const totEl = filtered.reduce((s, a) => s + (Number(a.elev) || 0), 0);
+  const totCal = filtered.reduce((s, a) => s + (Number(a.metrics?.calories) || 0), 0);
   const temps = filtered.map(a => a.temp).filter(t => t !== null && t !== undefined && t !== '' && !isNaN(Number(t))).map(Number);
   const powers = filtered.map(a => a.metrics?.avgPower).filter(p => p > 0).map(Number);
+  const hrs = filtered.map(a => a.metrics?.avgHr).filter(h => h > 0).map(Number);
+  const maxHrAll = filtered.reduce((mx, a) => Math.max(mx, Number(a.metrics?.maxHr) || 0), 0);
+  const maxSpdAll = filtered.reduce((mx, a) => Math.max(mx, Number(a.metrics?.maxSpeed) || 0), 0);
+  const maxElevAll = filtered.reduce((mx, a) => Math.max(mx, Number(a.metrics?.maxElev) || 0), 0);
 
-  let extraKpi = `<div class="kpi"><span class="kpi-label">Priem. teplota</span><span class="kpi-val">${temps.length ? fmtNum(temps.reduce((s,v)=>s+v,0)/temps.length, 1)+' °C' : '—'}</span><span class="kpi-sub">z ${temps.length} záznamov</span></div>`;
-  if (cat === 'run') {
-    extraKpi = `<div class="kpi"><span class="kpi-label">Priemerné tempo</span><span class="kpi-val">${fmtPace(totSec, totKm)}</span><span class="kpi-sub">vážený priemer</span></div>`;
-  } else if (cat === 'indoor') {
-    extraKpi = `<div class="kpi"><span class="kpi-label">Priemerný výkon</span><span class="kpi-val">${powers.length ? fmtInt(powers.reduce((s,v)=>s+v,0)/powers.length)+' W' : '—'}</span><span class="kpi-sub">z ${powers.length} tréningov s W</span></div>`;
+  if (cat === 'tennis') {
+    const outCnt = filtered.filter(isTennisOutdoor).length;
+    const inCnt = filtered.length - outCnt;
+    const avgSec = filtered.length ? totSec / filtered.length : 0;
+    const avgHr = hrs.length ? Math.round(hrs.reduce((s, v) => s + v, 0) / hrs.length) : null;
+    document.getElementById('sportKpis').innerHTML = `
+      <div class="kpi"><span class="kpi-label">🎾 Zápasy / Tréningy</span><span class="kpi-val">${filtered.length}</span><span class="kpi-sub">☀️ ${outCnt}× vonku · 🏟️ ${inCnt}× hala</span></div>
+      <div class="kpi"><span class="kpi-label">⏱️ Čas na kurte</span><span class="kpi-val">${fmtNum(totSec / 3600, 1)} h</span><span class="kpi-sub">${fmtTime(totSec)}</span></div>
+      <div class="kpi"><span class="kpi-label">Priemerná dĺžka</span><span class="kpi-val">${fmtTime(avgSec)}</span><span class="kpi-sub">na 1 zápas / tréning</span></div>
+      <div class="kpi"><span class="kpi-label">❤️ Priem. / Max tep</span><span class="kpi-val">${avgHr ? avgHr + ' bpm' : '—'}</span><span class="kpi-sub">${maxHrAll ? 'Maximum: ' + maxHrAll + ' bpm' : 'z Garmin záznamov'}</span></div>
+      <div class="kpi"><span class="kpi-label">🔥 Spálené kalórie</span><span class="kpi-val">${totCal > 0 ? fmtInt(totCal) : '—'}</span><span class="kpi-sub">kcal spolu</span></div>
+    `;
+  } else if (cat === 'ski') {
+    document.getElementById('sportKpis').innerHTML = `
+      <div class="kpi"><span class="kpi-label">🎿 Lyžiarske dni</span><span class="kpi-val">${filtered.length}</span><span class="kpi-sub">samostatná štatistika</span></div>
+      <div class="kpi"><span class="kpi-label">Vzdialenosť spolu</span><span class="kpi-val">${fmtNum(totKm, 1)}</span><span class="kpi-sub">km na svahu / trati</span></div>
+      <div class="kpi"><span class="kpi-label">Čas na svahu</span><span class="kpi-val">${fmtNum(totSec / 3600, 1)} h</span><span class="kpi-sub">${fmtTime(totSec)}</span></div>
+      <div class="kpi"><span class="kpi-label">⚡ Max. rýchlosť</span><span class="kpi-val">${maxSpdAll > 0 ? fmtNum(maxSpdAll, 1) + ' km/h' : '—'}</span><span class="kpi-sub">rekord z Garminu</span></div>
+      <div class="kpi"><span class="kpi-label">🏔️ Najvyšší bod</span><span class="kpi-val">${maxElevAll > 0 ? fmtInt(maxElevAll) + ' m' : '—'}</span><span class="kpi-sub">${totCal > 0 ? fmtInt(totCal) + ' kcal spolu' : 'm n. m.'}</span></div>
+    `;
+  } else if (cat === 'other') {
+    const sportOnly = filtered.filter(a => !isHealthOnlyRecord(a));
+    const healthOnly = filtered.filter(a => isHealthOnlyRecord(a));
+    document.getElementById('sportKpis').innerHTML = `
+      <div class="kpi"><span class="kpi-label">📌 Záznamy spolu</span><span class="kpi-val">${filtered.length}</span><span class="kpi-sub">zvolený filter</span></div>
+      <div class="kpi"><span class="kpi-label">🏋️ Športové ostatné</span><span class="kpi-val">${sportOnly.length}</span><span class="kpi-sub">fitness, kardio, plávanie...</span></div>
+      <div class="kpi"><span class="kpi-label">🩹 Zdravie / Úrazy</span><span class="kpi-val">${healthOnly.length}</span><span class="kpi-sub">dni choroby / lekári</span></div>
+      <div class="kpi"><span class="kpi-label">⏱️ Aktívny čas</span><span class="kpi-val">${fmtNum(totSec / 3600, 1)} h</span><span class="kpi-sub">${fmtTime(totSec)}</span></div>
+      <div class="kpi"><span class="kpi-label">🔥 Kalórie</span><span class="kpi-val">${totCal > 0 ? fmtInt(totCal) : '—'}</span><span class="kpi-sub">kcal spolu</span></div>
+    `;
+  } else {
+    let extraKpi = `<div class="kpi"><span class="kpi-label">Priem. teplota</span><span class="kpi-val">${temps.length ? fmtNum(temps.reduce((s,v)=>s+v,0)/temps.length, 1)+' °C' : '—'}</span><span class="kpi-sub">z ${temps.length} záznamov</span></div>`;
+    if (cat === 'run') {
+      extraKpi = `<div class="kpi"><span class="kpi-label">Priemerné tempo</span><span class="kpi-val">${fmtPace(totSec, totKm)}</span><span class="kpi-sub">vážený priemer</span></div>`;
+    } else if (cat === 'indoor') {
+      extraKpi = `<div class="kpi"><span class="kpi-label">Priemerný výkon</span><span class="kpi-val">${powers.length ? fmtInt(powers.reduce((s,v)=>s+v,0)/powers.length)+' W' : '—'}</span><span class="kpi-sub">z ${powers.length} tréningov s W</span></div>`;
+    }
+    document.getElementById('sportKpis').innerHTML = `
+      <div class="kpi"><span class="kpi-label">${meta.icon} Počet aktivít</span><span class="kpi-val">${filtered.length}</span><span class="kpi-sub">samostatná štatistika</span></div>
+      <div class="kpi"><span class="kpi-label">Vzdialenosť spolu</span><span class="kpi-val">${fmtNum(totKm, 1)}</span><span class="kpi-sub">km</span></div>
+      <div class="kpi"><span class="kpi-label">Čas spolu</span><span class="kpi-val">${fmtNum(totSec / 3600, 1)} h</span><span class="kpi-sub">${fmtTime(totSec)}</span></div>
+      <div class="kpi"><span class="kpi-label">Prevýšenie spolu</span><span class="kpi-val">${fmtInt(totEl)}</span><span class="kpi-sub">m</span></div>
+      ${extraKpi}
+    `;
   }
 
-  document.getElementById('sportKpis').innerHTML = `
-    <div class="kpi"><span class="kpi-label">${meta.icon} Počet aktivít</span><span class="kpi-val">${filtered.length}</span><span class="kpi-sub">samostatná štatistika</span></div>
-    <div class="kpi"><span class="kpi-label">Vzdialenosť spolu</span><span class="kpi-val">${fmtNum(totKm, 1)}</span><span class="kpi-sub">km</span></div>
-    <div class="kpi"><span class="kpi-label">Čas spolu</span><span class="kpi-val">${fmtNum(totSec / 3600, 1)} h</span><span class="kpi-sub">${fmtTime(totSec)}</span></div>
-    <div class="kpi"><span class="kpi-label">Prevýšenie spolu</span><span class="kpi-val">${fmtInt(totEl)}</span><span class="kpi-sub">m</span></div>
-    ${extraKpi}
-  `;
-
-  const byY = years.map(y => allCat.filter(a => parseDateParts(a.date).y === y).length);
+  const color = meta.color || '#38bdf8';
   const byM = Array.from({ length: 12 }, (_, i) => filtered.filter(a => parseDateParts(a.date).m === i + 1).length);
-  const color = cat === 'hike' ? '#22c55e' : cat === 'run' ? '#f97316' : '#ec4899';
 
-  document.getElementById('sportChartTitle1').textContent = `${meta.label} — počet aktivít po rokoch`;
-  document.getElementById('sportChartTitle2').textContent = `${meta.label} — rozloženie po mesiacoch`;
-  document.getElementById('sportListTitle').textContent = `${meta.icon} Záznamy: ${meta.label} (${filtered.length})`;
-
-  makeLineChart('ch_sport_y', years.map(String), [{ label: 'Počet', data: byY, backgroundColor: color + 'aa', borderColor: color, borderWidth: 1.5 }], { type: 'bar', allowAvg: false, legend: false, dec: 0 });
+  if (cat === 'tennis') {
+    const byYH = years.map(y => allCat.filter(a => parseDateParts(a.date).y === y).reduce((s, a) => s + (Number(a.sec) || 0), 0) / 3600);
+    document.getElementById('sportChartTitle1').textContent = `${meta.label} — hodiny na kurte po rokoch`;
+    document.getElementById('sportChartTitle2').textContent = `${meta.label} — počet zápasov po mesiacoch (Antuka vs. Hala)`;
+    makeLineChart('ch_sport_y', years.map(String), [{ label: 'Hodiny', data: byYH, backgroundColor: color + 'aa', borderColor: color, borderWidth: 1.5 }], { type: 'bar', allowAvg: false, legend: false, unit: 'h', dec: 1 });
+  } else if (cat === 'ski') {
+    const byYKm = years.map(y => allCat.filter(a => parseDateParts(a.date).y === y).reduce((s, a) => s + (Number(a.km) || 0), 0));
+    document.getElementById('sportChartTitle1').textContent = `${meta.label} — kilometre po rokoch`;
+    document.getElementById('sportChartTitle2').textContent = `${meta.label} — lyžiarske dni po mesiacoch`;
+    makeLineChart('ch_sport_y', years.map(String), [{ label: 'km', data: byYKm, backgroundColor: color + 'aa', borderColor: color, borderWidth: 1.5 }], { type: 'bar', allowAvg: false, legend: false, unit: 'km', dec: 1 });
+  } else {
+    const byY = years.map(y => allCat.filter(a => parseDateParts(a.date).y === y).length);
+    document.getElementById('sportChartTitle1').textContent = `${meta.label} — počet aktivít po rokoch`;
+    document.getElementById('sportChartTitle2').textContent = `${meta.label} — rozloženie po mesiacoch`;
+    makeLineChart('ch_sport_y', years.map(String), [{ label: 'Počet', data: byY, backgroundColor: color + 'aa', borderColor: color, borderWidth: 1.5 }], { type: 'bar', allowAvg: false, legend: false, dec: 0 });
+  }
   makeLineChart('ch_sport_m', MONTHS_SHORT, [{ label: 'Počet', data: byM, backgroundColor: color + 'aa', borderColor: color, borderWidth: 1.5 }], { type: 'bar', allowAvg: false, legend: false, dec: 0 });
 
-  let tbl = `<table><thead><tr><th>Dátum</th><th>Aktivita</th><th class="num">km</th><th class="num">Čas</th><th class="num">m</th><th class="num">${cat === 'indoor' ? 'Výkon (W)' : cat === 'run' ? 'Tempo' : 'Teplota'}</th><th>Akcia</th></tr></thead><tbody>`;
-  for (const a of filtered) {
-    const col6 = cat === 'indoor' ? (a.metrics?.avgPower ? a.metrics.avgPower + ' W' : '—')
-      : cat === 'run' ? fmtPace(a.sec, a.km)
-      : (a.temp !== null && a.temp !== undefined && a.temp !== '' ? a.temp + '°C' : '—');
-    tbl += `<tr>
-      <td style="white-space:nowrap;">${a.date}</td>
-      <td><strong>${esc(a.title)}</strong>${a.note ? `<div class="muted" style="font-size:11px;">${esc(a.note)}</div>` : ''}</td>
-      <td class="num">${a.km ? fmtNum(a.km, 2) : '—'}</td>
-      <td class="num">${a.sec ? fmtTime(a.sec) : '—'}</td>
-      <td class="num">${a.elev ? fmtInt(a.elev) : '—'}</td>
-      <td class="num">${col6}</td>
-      <td><button class="sm" onclick="openActivityModal('${a.id}')">✏️ / GPX</button></td>
-    </tr>`;
+  document.getElementById('sportListTitle').textContent = `${meta.icon} Záznamy: ${meta.label} (${filtered.length})`;
+
+  let tbl = '';
+  if (cat === 'tennis') {
+    tbl = `<table><thead><tr><th>Dátum</th><th>Zápas / Tréning</th><th>Prostredie</th><th class="num">Čas</th><th class="num">Priem. / Max tep</th><th class="num">Kalórie</th><th>Akcia</th></tr></thead><tbody>`;
+    for (const a of filtered) {
+      const m = a.metrics || {};
+      const out = isTennisOutdoor(a);
+      const hrTxt = m.avgHr ? `${m.avgHr}${m.maxHr ? ' / ' + m.maxHr : ''} bpm` : '—';
+      tbl += `<tr>
+        <td style="white-space:nowrap;">${a.date}${a.startTime ? ` <span class="muted" style="font-size:11px;">${esc(a.startTime)}</span>` : ''}</td>
+        <td><strong>${esc(a.title)}</strong>${a.note ? `<div class="muted" style="font-size:11px;">${esc(a.note)}</div>` : ''}</td>
+        <td><span class="tag-mini">${out ? '☀️ Vonku / Antuka' : '🏟️ Hala'}</span></td>
+        <td class="num">${a.sec ? fmtTime(a.sec) : '—'}</td>
+        <td class="num">${hrTxt}</td>
+        <td class="num">${m.calories ? fmtInt(m.calories) + ' kcal' : '—'}</td>
+        <td><button class="sm" onclick="openActivityModal('${a.id}')">✏️ / GPX</button></td>
+      </tr>`;
+    }
+    tbl += '</tbody></table>';
+  } else if (cat === 'ski') {
+    tbl = `<table><thead><tr><th>Dátum</th><th>Stredisko / Aktivita</th><th class="num">km</th><th class="num">Čas</th><th class="num">Max. km/h</th><th class="num">Max. n. m.</th><th>Akcia</th></tr></thead><tbody>`;
+    for (const a of filtered) {
+      const m = a.metrics || {};
+      tbl += `<tr>
+        <td style="white-space:nowrap;">${a.date}</td>
+        <td><strong>${esc(a.title)}</strong>${a.track ? ' <span class="tag-mini map">🗺️</span>' : ''}${a.note ? `<div class="muted" style="font-size:11px;">${esc(a.note)}</div>` : ''}</td>
+        <td class="num">${a.km ? fmtNum(a.km, 2) : '—'}</td>
+        <td class="num">${a.sec ? fmtTime(a.sec) : '—'}</td>
+        <td class="num">${m.maxSpeed ? fmtNum(m.maxSpeed, 1) : '—'}</td>
+        <td class="num">${m.maxElev ? fmtInt(m.maxElev) + ' m' : '—'}</td>
+        <td><button class="sm" onclick="openActivityModal('${a.id}')">✏️ / GPX</button></td>
+      </tr>`;
+    }
+    tbl += '</tbody></table>';
+  } else if (cat === 'other') {
+    tbl = `<table><thead><tr><th>Dátum</th><th>Typ</th><th>Aktivita / Poznámka</th><th class="num">km</th><th class="num">Čas</th><th class="num">Tep / kcal</th><th>Akcia</th></tr></thead><tbody>`;
+    for (const a of filtered) {
+      const m = a.metrics || {};
+      const isH = isHealthOnlyRecord(a);
+      const tel = [m.avgHr ? `❤️ ${m.avgHr}` : '', m.calories ? `${fmtInt(m.calories)} kcal` : ''].filter(Boolean).join(' · ') || '—';
+      tbl += `<tr>
+        <td style="white-space:nowrap;">${a.date}</td>
+        <td><span class="tag-mini">${isH ? '🩹 Zdravie / Úraz' : '🏋️ Šport / Iné'}</span></td>
+        <td><strong>${esc(a.title)}</strong>${a.note ? `<div class="muted" style="font-size:11px;">${esc(a.note)}</div>` : ''}</td>
+        <td class="num">${a.km ? fmtNum(a.km, 2) : '—'}</td>
+        <td class="num">${a.sec ? fmtTime(a.sec) : '—'}</td>
+        <td class="num">${tel}</td>
+        <td><button class="sm" onclick="openActivityModal('${a.id}')">✏️ / GPX</button></td>
+      </tr>`;
+    }
+    tbl += '</tbody></table>';
+  } else {
+    tbl = `<table><thead><tr><th>Dátum</th><th>Aktivita</th><th class="num">km</th><th class="num">Čas</th><th class="num">m</th><th class="num">${cat === 'indoor' ? 'Výkon (W)' : cat === 'run' ? 'Tempo' : 'Teplota'}</th><th>Akcia</th></tr></thead><tbody>`;
+    for (const a of filtered) {
+      const col6 = cat === 'indoor' ? (a.metrics?.avgPower ? a.metrics.avgPower + ' W' : '—')
+        : cat === 'run' ? fmtPace(a.sec, a.km)
+        : (a.temp !== null && a.temp !== undefined && a.temp !== '' ? a.temp + '°C' : '—');
+      tbl += `<tr>
+        <td style="white-space:nowrap;">${a.date}</td>
+        <td><strong>${esc(a.title)}</strong>${a.track ? ' <span class="tag-mini map">🗺️</span>' : ''}${a.note ? `<div class="muted" style="font-size:11px;">${esc(a.note)}</div>` : ''}</td>
+        <td class="num">${a.km ? fmtNum(a.km, 2) : '—'}</td>
+        <td class="num">${a.sec ? fmtTime(a.sec) : '—'}</td>
+        <td class="num">${a.elev ? fmtInt(a.elev) : '—'}</td>
+        <td class="num">${col6}</td>
+        <td><button class="sm" onclick="openActivityModal('${a.id}')">✏️ / GPX</button></td>
+      </tr>`;
+    }
+    tbl += '</tbody></table>';
   }
-  tbl += '</tbody></table>';
-  document.getElementById('sportTableWrap').innerHTML = filtered.length ? tbl : '<div class="muted" style="padding:14px;">Zatiaľ žiadne záznamy v tejto kategórii.</div>';
+  const emptyHint = cat === 'tennis'
+    ? 'Zatiaľ žiadne tenisové záznamy. Kliknite hore na <strong>⌚ Garmin Import → 1. Fáza (JSON) → 🔵 Nové</strong> a jedným klikom naimportujte celú históriu tenisu z Garminu.'
+    : 'Zatiaľ žiadne záznamy v tejto kategórii.';
+  document.getElementById('sportTableWrap').innerHTML = filtered.length ? tbl : `<div class="muted" style="padding:16px;">${emptyHint}</div>`;
 }
 
 function onGarageYearChange() {
@@ -2851,7 +3449,8 @@ function openActivityModal(id = null, defaultDate = null, defaultCat = 'bike') {
 
   document.getElementById('actId').value = act?.id || '';
   document.getElementById('actDate').value = act?.date || defaultDate || new Date().toISOString().slice(0, 10);
-  document.getElementById('actCat').value = act?.category || defaultCat || 'bike';
+  const safeDefaultCat = CAT_META[defaultCat] && defaultCat !== 'service' ? defaultCat : 'bike';
+  document.getElementById('actCat').value = act?.category || safeDefaultCat;
   document.getElementById('actTitle').value = act?.title || '';
   document.getElementById('actKm').value = act?.km ?? '';
   document.getElementById('actTime').value = act?.sec ? fmtTime(act.sec) : '';
@@ -3616,9 +4215,11 @@ function classifyGarminType(garminType, sportType = '') {
   const t = `${garminType || ''} ${sportType || ''}`.toLowerCase();
   if (t.includes('indoor_cycling') || t.includes('virtual_ride') || t.includes('virtual_activity')) return 'indoor';
   if (t.includes('biking') || t.includes('cycling') || t.includes('e_bike')) return 'bike';
+  if (t.includes('tennis')) return 'tennis';
+  if (t.includes('skiing') || t.includes('snowboard') || t.includes('skialp')) return 'ski';
   if (t.includes('running')) return 'run';
   if (t.includes('hiking') || t.includes('walking') || t.includes('mountaineering') || t.includes('steps')) return 'hike';
-  if (t.includes('tennis') || t.includes('indoor_cardio') || t.includes('strength') || t.includes('fitness') || t.includes('yoga') || t.includes('hiit') || t.includes('elliptical') || t.includes('breathwork')) return 'strict_other';
+  if (t.includes('indoor_cardio') || t.includes('strength') || t.includes('fitness') || t.includes('yoga') || t.includes('hiit') || t.includes('elliptical') || t.includes('breathwork') || t.includes('swim')) return 'strict_other';
   return 'other';
 }
 
@@ -3632,9 +4233,11 @@ function isSportCompatible(chronCat, incCat, incGarminType = '') {
   const gk = classifyGarminType(incGarminType || incCat);
   if (chronCat === 'bike') return gk === 'bike';
   if (chronCat === 'indoor') return gk === 'indoor';
+  if (chronCat === 'tennis') return gk === 'tennis';
+  if (chronCat === 'ski') return gk === 'ski';
   if (chronCat === 'hike') return gk === 'hike' || gk === 'run';
   if (chronCat === 'run') return gk === 'run' || gk === 'hike';
-  if (chronCat === 'other') return gk === 'other' || gk === 'strict_other' || gk === 'hike' || gk === 'run';
+  if (chronCat === 'other') return gk === 'other' || gk === 'strict_other' || gk === 'hike' || gk === 'run' || gk === 'ski';
   return true;
 }
 
@@ -3660,10 +4263,14 @@ function mapFitSport(sport, subSport) {
     if (subSport === 8) return { category: 'bike', garminType: 'mountain_biking' };
     return { category: 'bike', garminType: 'cycling' };
   }
-  if (sport === 17) return { category: 'hike', garminType: 'hiking' };
-  if (sport === 11) return { category: 'hike', garminType: 'walking' };
-  if (sport === 1)  return { category: 'run',  garminType: 'running' };
-  if (sport === 39) return { category: 'other', garminType: 'tennis' };
+  if (sport === 17) return { category: 'hike',   garminType: 'hiking' };
+  if (sport === 11) return { category: 'hike',   garminType: 'walking' };
+  if (sport === 1)  return { category: 'run',    garminType: 'running' };
+  if (sport === 39) return { category: 'tennis', garminType: 'tennis_v2' };
+  if (sport === 12) return { category: 'ski',    garminType: 'cross_country_skiing_ws' };
+  if (sport === 13 || sport === 14) return { category: 'ski', garminType: 'resort_skiing_snowboarding_ws' };
+  if (sport === 5)  return { category: 'other',  garminType: 'swimming' };
+  if (sport === 10) return { category: 'other',  garminType: 'indoor_cardio' };
   return { category: 'other', garminType: `fit_sport_${sport ?? 'x'}` };
 }
 
@@ -4744,6 +5351,21 @@ function bulkSelectFilteredNew(val) {
   renderGarminTriageBody();
 }
 
+function quickSelectNewPreset(preset) {
+  let cnt = 0;
+  for (const n of giState.newItems) {
+    if (preset === 'tennis' && n.inc.category === 'tennis') { n.selected = true; cnt++; }
+    else if (preset === 'ski' && n.inc.category === 'ski') { n.selected = true; cnt++; }
+    else if (preset === 'walk4' && n.inc.category === 'hike' && (Number(n.inc.km) || 0) >= 4) { n.selected = true; cnt++; }
+  }
+  if (preset === 'tennis') giState.newFilterCat = 'tennis';
+  else if (preset === 'ski') giState.newFilterCat = 'ski';
+  else if (preset === 'walk4') { giState.newFilterCat = 'hike'; giState.newFilterMinKm = 4; }
+  updateGarminApplyFooter();
+  renderGarminTriageBody();
+  showToast(`Označených ${cnt} nových aktivít na import`);
+}
+
 function fmtDeltaKm(d) {
   if (Math.abs(d) < 0.05) return '<span class="diff-ok">0,0</span>';
   const cls = Math.abs(d) <= 2 ? 'diff-ok' : (Math.abs(d) <= 8 ? 'diff-warn' : 'diff-bad');
@@ -4812,14 +5434,19 @@ function renderGarminTriageBody() {
   } else if (tab === 'new') {
     const newYears = [...new Set(giState.newItems.map(n => String(parseDateParts(n.inc.date).y)))].sort().reverse();
     const filtered = getFilteredNewItems();
+    const cntNewTennis = giState.newItems.filter(n => n.inc.category === 'tennis').length;
+    const cntNewSki = giState.newItems.filter(n => n.inc.category === 'ski').length;
+    const cntNewWalk4 = giState.newItems.filter(n => n.inc.category === 'hike' && (Number(n.inc.km) || 0) >= 4).length;
     tb.innerHTML = `
       <select style="font-size:12px; padding:4px 8px;" onchange="giState.newFilterCat=this.value;renderGarminTriageBody();">
         <option value="all" ${giState.newFilterCat==='all'?'selected':''}>Všetky športy</option>
         <option value="bike" ${giState.newFilterCat==='bike'?'selected':''}>🚴 Bike</option>
         <option value="hike" ${giState.newFilterCat==='hike'?'selected':''}>🥾 Turistika / Chôdza</option>
         <option value="indoor" ${giState.newFilterCat==='indoor'?'selected':''}>🔥 Indoor</option>
+        <option value="tennis" ${giState.newFilterCat==='tennis'?'selected':''}>🎾 Tenis (${cntNewTennis})</option>
+        <option value="ski" ${giState.newFilterCat==='ski'?'selected':''}>🎿 Lyžovanie (${cntNewSki})</option>
         <option value="run" ${giState.newFilterCat==='run'?'selected':''}>🏃 Beh</option>
-        <option value="other" ${giState.newFilterCat==='other'?'selected':''}>🎿 Tenis / Ostatné</option>
+        <option value="other" ${giState.newFilterCat==='other'?'selected':''}>📌 Ostatné (fitness / plávanie)</option>
       </select>
       <select style="font-size:12px; padding:4px 8px;" onchange="giState.newFilterYear=this.value;renderGarminTriageBody();">
         <option value="all" ${giState.newFilterYear==='all'?'selected':''}>Všetky roky</option>
@@ -4829,7 +5456,10 @@ function renderGarminTriageBody() {
         Min. km: <input type="number" step="1" min="0" value="${giState.newFilterMinKm}" style="width:60px; padding:4px 6px;" onchange="giState.newFilterMinKm=Number(this.value)||0;renderGarminTriageBody();" />
       </label>
       <span class="card-sub">Zobrazené: ${filtered.length} / ${giState.newItems.length}</span>
-      <div style="margin-left:auto; display:flex; gap:6px;">
+      <div style="margin-left:auto; display:flex; gap:6px; flex-wrap:wrap;">
+        ${cntNewTennis ? `<button class="sm" onclick="quickSelectNewPreset('tennis')">🎾 Všetok tenis (${cntNewTennis})</button>` : ''}
+        ${cntNewSki ? `<button class="sm" onclick="quickSelectNewPreset('ski')">🎿 Lyžovanie (${cntNewSki})</button>` : ''}
+        ${cntNewWalk4 ? `<button class="sm" onclick="quickSelectNewPreset('walk4')">🥾 Túry 4+ km (${cntNewWalk4})</button>` : ''}
         <button class="sm" onclick="bulkSelectFilteredNew(true)">✅ Zaškrtnúť zobrazené</button>
         <button class="sm" onclick="bulkSelectFilteredNew(false)">Zrušiť výber</button>
       </div>`;
