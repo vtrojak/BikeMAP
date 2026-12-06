@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BikeMAP v1.1 — Digitálna cyklistická a outdoorová kronika</title>
+  <title>BikeMAP v1.2 — Digitálna cyklistická a outdoorová kronika</title>
   <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png" />
   <link rel="shortcut icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" sizes="512x512" href="./favicon.png" />
@@ -832,7 +832,7 @@
       <img src="./favicon.png" alt="BikeMAP" class="brand-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
       <span style="display:none; font-size:20px;">🚴</span>
       <span>BikeMAP</span>
-      <span class="brand-badge">v1.1</span>
+      <span class="brand-badge">v1.2</span>
       <button id="pwaInstallBtn" class="install-btn" onclick="triggerPwaInstall()" title="Inštalovať BikeMAP ako aplikáciu na plochu PC / mobilu">📲 Inštalovať</button>
     </div>
     <div class="mobile-quick-btns">
@@ -1323,7 +1323,10 @@
 
       <div class="grid-2">
         <div class="card">
-          <div class="card-header"><h3 class="card-title">⛰️ Štatistika výstupov na Veľký Polom (skratky M/S/R/L/K/Z/O)</h3></div>
+          <div class="card-header">
+            <h3 class="card-title">⛰️ Štatistika výstupov na Veľký Polom</h3>
+            <button class="sm" onclick="addCatalogPolomCode()">+ Nový kód</button>
+          </div>
           <div class="table-wrap" id="polomStatsWrap"></div>
         </div>
         <div class="card">
@@ -1751,8 +1754,8 @@
       </div>
 
       <div class="form-grid">
-        <div class="field"><label>Vzdialenosť (km)</label><input type="number" step="0.01" id="actKm" placeholder="0.00" /></div>
-        <div class="field"><label>Čas (HH:MM:SS)</label><input type="text" id="actTime" placeholder="1:35:20" /></div>
+        <div class="field"><label>Vzdialenosť (km)</label><input type="number" step="0.01" id="actKm" placeholder="0.00" oninput="recalcModalAvgMetric()" onchange="recalcModalAvgMetric()" /></div>
+        <div class="field"><label>Čas (HH:MM:SS)</label><input type="text" id="actTime" placeholder="1:35:20" oninput="recalcModalAvgMetric()" onchange="recalcModalAvgMetric()" /></div>
         <div class="field"><label>Prevýšenie (m)</label><input type="number" step="1" id="actElev" placeholder="0" /></div>
         <div class="field"><label>Teplota (°C)</label><input type="number" step="0.5" id="actTemp" placeholder="napr. 18" /></div>
       </div>
@@ -1772,8 +1775,8 @@
       </div>
 
       <div class="form-grid">
-        <div class="field"><label>Priem. rýchlosť (km/h)</label><input type="number" step="0.1" id="mAvgSpeed" placeholder="auto" /></div>
-        <div class="field"><label>Max. rýchlosť (km/h)</label><input type="number" step="0.1" id="mMaxSpeed" /></div>
+        <div class="field"><label id="lblAvgSpeed">Priem. rýchlosť (km/h)</label><input type="number" step="0.1" id="mAvgSpeed" placeholder="auto" /></div>
+        <div class="field"><label id="lblMaxSpeed">Max. rýchlosť (km/h)</label><input type="number" step="0.1" id="mMaxSpeed" /></div>
         <div class="field"><label>Priem. tep (bpm)</label><input type="number" step="1" id="mAvgHr" /></div>
         <div class="field"><label>Max. tep (bpm)</label><input type="number" step="1" id="mMaxHr" /></div>
         <div class="field"><label>Priem. výkon (W)</label><input type="number" step="1" id="mAvgPower" /></div>
@@ -2209,7 +2212,7 @@ const MONTH_PALETTE = [
 
 function createEmptyDb() {
   return {
-    meta: { version: '1.1', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
+    meta: { version: '1.2', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
     catalogs: {
       bikes: [
         { id: 'comp1998',  name: 'Comp 1998',              type: 'mtb',    year: 1998, color: '#94a3b8' },
@@ -2226,26 +2229,13 @@ function createEmptyDb() {
         { id: 'rain',   name: 'Dážď / Búrka / Sneh', icon: '🌧️', color: '#3b82f6' },
         { id: 'fog',    name: 'Hmla',                icon: '🌫️', color: '#cbd5e1' }
       ],
-      partners: [
-        "MTBiker's & STRAVA Club", "Old Boys Biker's Club", "Kubica Marián", "Tulec Juraj",
-        "Rucek Jozef", "Čarnecký Michal", "Kučák František", "Lučan Juraj",
-        "Kanálik Miroslav (+manželka)", "Jašík Marcel", "Herman Vlado", "Štetiar Juraj",
-        "Pajonk Michal s rodinou (e-bike)", "Kuric Tibor", "Berger Patrik"
-      ],
+      partners: [],
       cameras: [
         { id: 'eyeview', name: 'EYE-VIEW 720HD (2013)' },
         { id: 'virb',    name: 'GARMIN VIRB (2014)' },
         { id: 'gopro9',  name: 'GOPRO HERO9 BLACK (2021)' }
       ],
-      polomCodes: {
-        M: 'výstup z Mostov u Jablunkova',
-        S: 'výstup zo Šancí po šotoline',
-        R: 'výstup z Rakovej (+Kukoľanky)',
-        L: 'výstup z Dolní Lomné',
-        K: 'výstup cez Šance na Krížne cesty',
-        Z: 'okolo zjazdovky pod Skalkou',
-        O: 'výstup z Olešnej'
-      }
+      polomCodes: {}
     },
     goals: {},
     activities: [],
@@ -2286,6 +2276,7 @@ const state = {
   explorerPreset: '',
   charts: {},
   pendingGpx: null,
+  modalSpeedMode: 'speed',
   storageBackend: 'IDB',
   dbSizeLabel: ''
 };
@@ -2332,12 +2323,62 @@ function fmtTime(sec) {
   const s = total % 60;
   return `${h}:${pad2(m)}:${pad2(s)}`;
 }
-function fmtPace(sec, km) {
-  if (!sec || !km || km <= 0) return '—';
-  const secPerKm = sec / km;
-  const m = Math.floor(secPerKm / 60);
-  const s = Math.round(secPerKm % 60);
-  return `${m}:${pad2(s)} /km`;
+const FOOT_CATS = new Set(['walk', 'run', 'hike']);
+function isFootCategory(cat) {
+  return FOOT_CATS.has(cat);
+}
+function fmtPaceFromSecPerKm(secPerKm, withUnit = true) {
+  if (!secPerKm || !isFinite(secPerKm) || secPerKm <= 0) return withUnit ? '—' : '';
+  const total = Math.round(secPerKm);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return withUnit ? `${m}:${pad2(s)} /km` : `${m}:${pad2(s)}`;
+}
+function fmtPace(sec, km, withUnit = true) {
+  if (!sec || !km || km <= 0) return withUnit ? '—' : '';
+  return fmtPaceFromSecPerKm(sec / km, withUnit);
+}
+function speedKmhToPaceStr(kmh, withUnit = true) {
+  if (!kmh || !isFinite(kmh) || kmh <= 0) return withUnit ? '—' : '';
+  return fmtPaceFromSecPerKm(3600 / kmh, withUnit);
+}
+function parsePaceToKmh(str) {
+  if (str === null || str === undefined) return null;
+  const clean = String(str).replace(/\/km/gi, '').trim();
+  if (!clean) return null;
+  let secPerKm = 0;
+  if (clean.includes(':')) {
+    const parts = clean.split(':').map(Number);
+    if (parts.some(isNaN)) return null;
+    if (parts.length === 2) secPerKm = parts[0] * 60 + parts[1];
+    else if (parts.length === 3) secPerKm = parts[0] * 3600 + parts[1] * 60 + parts[2];
+  } else {
+    const mins = parseFloat(clean.replace(',', '.'));
+    if (!isNaN(mins) && mins > 0) secPerKm = mins * 60;
+  }
+  if (!secPerKm || secPerKm <= 0) return null;
+  return Number((3600 / secPerKm).toFixed(4));
+}
+function fmtActivityAvgSpeedOrPace(a, withUnit = true) {
+  if (!a) return '—';
+  const km = Number(a.km) || 0;
+  const sec = Number(a.sec) || 0;
+  const mSpd = Number(a.metrics?.avgSpeed) || 0;
+  if (isFootCategory(a.category)) {
+    if (sec > 0 && km > 0) return fmtPace(sec, km, withUnit);
+    if (mSpd > 0) return speedKmhToPaceStr(mSpd, withUnit);
+    return '—';
+  }
+  if (sec > 0 && km > 0) return fmtNum(km / (sec / 3600), 1) + (withUnit ? ' km/h' : '');
+  if (mSpd > 0) return fmtNum(mSpd, 1) + (withUnit ? ' km/h' : '');
+  return '—';
+}
+function fmtActivityMaxSpeedOrPace(a, withUnit = true) {
+  if (!a) return '—';
+  const maxSpd = Number(a.metrics?.maxSpeed) || 0;
+  if (maxSpd <= 0) return '—';
+  if (isFootCategory(a.category)) return speedKmhToPaceStr(maxSpd, withUnit);
+  return fmtNum(maxSpd, 1) + (withUnit ? ' km/h' : '');
 }
 function parseTimeInput(str) {
   if (!str) return 0;
@@ -2419,7 +2460,7 @@ function refreshDbSizeEstimate() {
 
 function persistLocal(incrementDirty = false) {
   if (incrementDirty) state.dirtyCount++;
-  state.db.meta.version = '1.1';
+  state.db.meta.version = '1.2';
   state.db.meta.updatedAt = new Date().toISOString();
   try { localStorage.setItem(LS_DIRTY_KEY, String(state.dirtyCount)); } catch (e) {}
   refreshDbSizeEstimate();
@@ -2460,6 +2501,8 @@ function normalizeDb(raw) {
   const db = Object.assign({}, base, raw || {});
   db.meta = Object.assign({}, base.meta, raw?.meta || {});
   db.catalogs = Object.assign({}, base.catalogs, raw?.catalogs || {});
+  db.catalogs.partners = Array.isArray(db.catalogs.partners) ? db.catalogs.partners : [];
+  db.catalogs.polomCodes = (db.catalogs.polomCodes && typeof db.catalogs.polomCodes === 'object' && !Array.isArray(db.catalogs.polomCodes)) ? db.catalogs.polomCodes : {};
   db.goals = raw?.goals || {};
   db.activities = Array.isArray(raw?.activities) ? raw.activities : [];
   db.serviceLog = Array.isArray(raw?.serviceLog) ? raw.serviceLog : [];
@@ -2608,17 +2651,23 @@ async function saveJsonToDisk() {
 }
 
 function exportCsv() {
-  const headers = ['Datum','Cas_startu','Kategoria','Trasa','Km','Cas_s','Cas_HMS','Prevysenie_m','Min_nm','Max_nm','Teplota_C','Garmin_priem_C','Garmin_min_C','Garmin_max_C','Pocasie','Bicykel','Partaci','Kamera','Medaila','Polom','Priem_kmh','Max_kmh','Priem_tep','Max_tep','Vykon_W','Norm_vykon_W','Kadencia','Kalorie_kcal','Garmin_ID','Ma_mapu','Poznamka'];
+  const headers = ['Datum','Cas_startu','Kategoria','Trasa','Km','Cas_s','Cas_HMS','Prevysenie_m','Min_nm','Max_nm','Teplota_C','Garmin_priem_C','Garmin_min_C','Garmin_max_C','Pocasie','Bicykel','Partaci','Kamera','Medaila','Polom','Priem_rychlost_tempo','Max_rychlost_tempo','Priem_tep','Max_tep','Vykon_W','Norm_vykon_W','Kadencia','Kalorie_kcal','Garmin_ID','Ma_mapu','Poznamka'];
   const rows = [headers.join(';')];
   const sorted = [...state.db.activities].sort((a, b) => a.date.localeCompare(b.date));
   for (const a of sorted) {
     const m = a.metrics || {};
-    const spd = m.avgSpeed || (a.sec > 0 && a.km > 0 ? (a.km / (a.sec / 3600)).toFixed(2) : '');
+    const isFoot = isFootCategory(a.category);
+    const spd = isFoot
+      ? ((a.sec > 0 && a.km > 0) ? fmtPace(a.sec, a.km, true) : (m.avgSpeed > 0 ? speedKmhToPaceStr(m.avgSpeed, true) : ''))
+      : (m.avgSpeed || (a.sec > 0 && a.km > 0 ? (a.km / (a.sec / 3600)).toFixed(2) : ''));
+    const maxSpd = isFoot
+      ? (m.maxSpeed > 0 ? speedKmhToPaceStr(m.maxSpeed, true) : '')
+      : (m.maxSpeed ?? '');
     const vals = [
       a.date, a.startTime || m.startTime || '', a.category, a.title, a.km ?? '', a.sec ?? '', fmtTime(a.sec),
       a.elev ?? '', m.minElev ?? '', m.maxElev ?? '', a.temp ?? '', m.garminAvgTemp ?? '', m.garminMinTemp ?? '', m.garminMaxTemp ?? '', a.weather || '', getBikeName(a.bike),
       (a.partners || []).join(', '), a.camera || '', a.medal || '', a.polomCode || '',
-      spd, m.maxSpeed ?? '', m.avgHr ?? '', m.maxHr ?? '', m.avgPower ?? '', m.normPower ?? '', m.avgCadence ?? '',
+      spd, maxSpd, m.avgHr ?? '', m.maxHr ?? '', m.avgPower ?? '', m.normPower ?? '', m.avgCadence ?? '',
       m.calories ?? '', a.garminId ?? '', a.track ? 'ano' : '',
       (a.note || '').replace(/[\r\n;]+/g, ' ')
     ].map(v => `"${String(v).replace(/"/g, '""')}"`);
@@ -3285,7 +3334,7 @@ function renderDiary() {
         if (m.avgPower) tags.push(`<span class="tag-mini">⚡ ${m.avgPower}W</span>`);
         if (m.maxElev) tags.push(`<span class="tag-mini" title="Najvyšší bod trasy">⛰️ ${Math.round(m.maxElev)}m</span>`);
         if (a.track) tags.push(`<span class="tag-mini map" title="Uložená mapová stopa">🗺️</span>`);
-        if (a.category === 'run' && a.km > 0 && a.sec > 0) tags.push(`<span class="tag-mini">${fmtPace(a.sec, a.km)}</span>`);
+        if (isFootCategory(a.category) && a.km > 0 && a.sec > 0) tags.push(`<span class="tag-mini">${fmtPace(a.sec, a.km)}</span>`);
 
         let dtCell = '';
         if (isBike && !dtShown && dayBike.length > 0) {
@@ -4058,22 +4107,24 @@ function renderExtrasSport() {
       <div class="kpi"><span class="kpi-label">🔥 Kalórie</span><span class="kpi-val">${totCal > 0 ? fmtInt(totCal) : '—'}</span><span class="kpi-sub">kcal spolu</span></div>
     `;
   } else {
-    let extraKpi = `<div class="kpi"><span class="kpi-label">Priem. teplota</span><span class="kpi-val">${temps.length ? fmtNum(temps.reduce((s,v)=>s+v,0)/temps.length, 1)+' °C' : '—'}</span><span class="kpi-sub">z ${temps.length} záznamov</span></div>`;
-    if (cat === 'run') {
-      extraKpi = `<div class="kpi"><span class="kpi-label">Priemerné tempo</span><span class="kpi-val">${fmtPace(totSec, totKm)}</span><span class="kpi-sub">vážený priemer</span></div>`;
-    } else if (cat === 'walk') {
-      const totSteps = filtered.reduce((s, a) => s + (Number(a.metrics?.steps) || 0), 0);
-      const walkSub = totSteps > 0 ? `${fmtInt(totSteps)} krokov spolu` : (temps.length ? `priem. ${fmtNum(temps.reduce((s,v)=>s+v,0)/temps.length, 1)} °C` : 'vážený priemer');
-      extraKpi = `<div class="kpi"><span class="kpi-label">Priemerné tempo</span><span class="kpi-val">${fmtPace(totSec, totKm)}</span><span class="kpi-sub">${walkSub}</span></div>`;
+    const tempKpi = `<div class="kpi"><span class="kpi-label">Priem. teplota</span><span class="kpi-val">${temps.length ? fmtNum(temps.reduce((s,v)=>s+v,0)/temps.length, 1)+' °C' : '—'}</span><span class="kpi-sub">z ${temps.length} záznamov</span></div>`;
+    let extraKpis = tempKpi;
+    if (isFootCategory(cat)) {
+      const totSteps = cat === 'walk' ? filtered.reduce((s, a) => s + (Number(a.metrics?.steps) || 0), 0) : 0;
+      const bestMaxPace = maxSpdAll > 0 ? speedKmhToPaceStr(maxSpdAll, true) : '';
+      const paceSub = totSteps > 0
+        ? `${fmtInt(totSteps)} krokov${bestMaxPace ? ` · naj. ${bestMaxPace}` : ''}`
+        : (bestMaxPace ? `najrýchlejšie ${bestMaxPace}` : 'vážený priemer');
+      extraKpis = `<div class="kpi"><span class="kpi-label">Priemerné tempo</span><span class="kpi-val">${fmtPace(totSec, totKm)}</span><span class="kpi-sub">${paceSub}</span></div>${tempKpi}`;
     } else if (cat === 'indoor') {
-      extraKpi = `<div class="kpi"><span class="kpi-label">Priemerný výkon</span><span class="kpi-val">${powers.length ? fmtInt(powers.reduce((s,v)=>s+v,0)/powers.length)+' W' : '—'}</span><span class="kpi-sub">z ${powers.length} tréningov s W</span></div>`;
+      extraKpis = `<div class="kpi"><span class="kpi-label">Priemerný výkon</span><span class="kpi-val">${powers.length ? fmtInt(powers.reduce((s,v)=>s+v,0)/powers.length)+' W' : '—'}</span><span class="kpi-sub">z ${powers.length} tréningov s W</span></div>`;
     }
     document.getElementById('sportKpis').innerHTML = `
       <div class="kpi"><span class="kpi-label">${meta.icon} Počet aktivít</span><span class="kpi-val">${filtered.length}</span><span class="kpi-sub">samostatná štatistika</span></div>
       <div class="kpi"><span class="kpi-label">Vzdialenosť spolu</span><span class="kpi-val">${fmtNum(totKm, 1)}</span><span class="kpi-sub">km</span></div>
       <div class="kpi"><span class="kpi-label">Čas spolu</span><span class="kpi-val">${fmtNum(totSec / 3600, 1)} h</span><span class="kpi-sub">${fmtTime(totSec)}</span></div>
       <div class="kpi"><span class="kpi-label">Prevýšenie spolu</span><span class="kpi-val">${fmtInt(totEl)}</span><span class="kpi-sub">m</span></div>
-      ${extraKpi}
+      ${extraKpis}
     `;
   }
 
@@ -4150,11 +4201,27 @@ function renderExtrasSport() {
       </tr>`;
     }
     tbl += '</tbody></table>';
+  } else if (isFootCategory(cat)) {
+    tbl = `<table><thead><tr><th>Dátum</th><th>Aktivita</th><th class="num">km</th><th class="num">Čas</th><th class="num">m</th><th class="num">Tempo</th><th class="num">Naj. tempo</th><th class="num">Teplota</th><th>Akcia</th></tr></thead><tbody>`;
+    for (const a of filtered) {
+      const tempStr = (a.temp !== null && a.temp !== undefined && a.temp !== '') ? a.temp + '°C' : '—';
+      tbl += `<tr>
+        <td style="white-space:nowrap;">${a.date}</td>
+        <td><strong>${esc(a.title)}</strong>${a.track ? ' <span class="tag-mini map">🗺️</span>' : ''}${a.note ? `<div class="muted" style="font-size:11px;">${esc(a.note)}</div>` : ''}</td>
+        <td class="num">${a.km ? fmtNum(a.km, 2) : '—'}</td>
+        <td class="num">${a.sec ? fmtTime(a.sec) : '—'}</td>
+        <td class="num">${a.elev ? fmtInt(a.elev) : '—'}</td>
+        <td class="num">${fmtActivityAvgSpeedOrPace(a, true)}</td>
+        <td class="num muted">${fmtActivityMaxSpeedOrPace(a, true)}</td>
+        <td class="num">${tempStr}</td>
+        <td><button class="sm" onclick="openActivityModal('${a.id}')">✏️ / GPX</button></td>
+      </tr>`;
+    }
+    tbl += '</tbody></table>';
   } else {
-    tbl = `<table><thead><tr><th>Dátum</th><th>Aktivita</th><th class="num">km</th><th class="num">Čas</th><th class="num">m</th><th class="num">${cat === 'indoor' ? 'Výkon (W)' : (cat === 'run' || cat === 'walk') ? 'Tempo' : 'Teplota'}</th><th>Akcia</th></tr></thead><tbody>`;
+    tbl = `<table><thead><tr><th>Dátum</th><th>Aktivita</th><th class="num">km</th><th class="num">Čas</th><th class="num">m</th><th class="num">${cat === 'indoor' ? 'Výkon (W)' : 'Teplota'}</th><th>Akcia</th></tr></thead><tbody>`;
     for (const a of filtered) {
       const col6 = cat === 'indoor' ? (a.metrics?.avgPower ? a.metrics.avgPower + ' W' : '—')
-        : (cat === 'run' || cat === 'walk') ? fmtPace(a.sec, a.km)
         : (a.temp !== null && a.temp !== undefined && a.temp !== '' ? a.temp + '°C' : '—');
       tbl += `<tr>
         <td style="white-space:nowrap;">${a.date}</td>
@@ -4419,19 +4486,25 @@ function renderSearch() {
     if (ss.col === 'km') return sMul * ((Number(a.km) || 0) - (Number(b.km) || 0));
     if (ss.col === 'sec') return sMul * ((Number(a.sec) || 0) - (Number(b.sec) || 0));
     if (ss.col === 'elev') return sMul * ((Number(a.elev) || 0) - (Number(b.elev) || 0));
+    if (ss.col === 'speed') {
+      const sa = (a.sec > 0 && a.km > 0) ? (a.km / (a.sec / 3600)) : (Number(a.metrics?.avgSpeed) || -1);
+      const sb = (b.sec > 0 && b.km > 0) ? (b.km / (b.sec / 3600)) : (Number(b.metrics?.avgSpeed) || -1);
+      return sMul * (sa - sb);
+    }
     return sMul * (a.date || '').localeCompare(b.date || '');
   });
 
   const sKm = res.reduce((s, a) => s + (Number(a.km) || 0), 0);
   const sSec = res.reduce((s, a) => s + (Number(a.sec) || 0), 0);
   const sEl = res.reduce((s, a) => s + (Number(a.elev) || 0), 0);
+  const searchOnlyFoot = isFootCategory(qCat) || (res.length > 0 && res.every(a => isFootCategory(a.category)));
 
   document.getElementById('searchKpis').innerHTML = `
     <div class="kpi"><span class="kpi-label">Nájdené záznamy</span><span class="kpi-val">${res.length}</span></div>
     <div class="kpi"><span class="kpi-label">Súčet km</span><span class="kpi-val">${fmtNum(sKm, 2)}</span></div>
     <div class="kpi"><span class="kpi-label">Súčet času</span><span class="kpi-val">${fmtTime(sSec)}</span></div>
     <div class="kpi"><span class="kpi-label">Súčet prevýšenia</span><span class="kpi-val">${fmtInt(sEl)} m</span></div>
-    <div class="kpi"><span class="kpi-label">Priem. rýchlosť</span><span class="kpi-val">${sSec > 0 ? fmtNum(sKm/(sSec/3600), 2)+' km/h' : '—'}</span></div>
+    <div class="kpi"><span class="kpi-label">${searchOnlyFoot ? 'Priem. tempo' : 'Priem. rýchlosť'}</span><span class="kpi-val">${sSec > 0 && sKm > 0 ? (searchOnlyFoot ? fmtPace(sSec, sKm) : fmtNum(sKm/(sSec/3600), 2)+' km/h') : '—'}</span></div>
   `;
 
   const shown = res.slice(0, 150);
@@ -4444,6 +4517,7 @@ function renderSearch() {
     <th class="num sortable-th" data-sort-key="km"${sDir('km')}>km</th>
     <th class="num sortable-th" data-sort-key="sec"${sDir('sec')}>Čas</th>
     <th class="num sortable-th" data-sort-key="elev"${sDir('elev')}>m</th>
+    <th class="num sortable-th" data-sort-key="speed"${sDir('speed')}>${searchOnlyFoot ? 'Tempo' : 'Rýchl. / Tempo'}</th>
     <th>Akcia</th>
   </tr></thead><tbody>`;
   for (const a of shown) {
@@ -4456,20 +4530,27 @@ function renderSearch() {
       <td class="num">${a.km ? fmtNum(a.km, 2) : '—'}</td>
       <td class="num">${a.sec ? fmtTime(a.sec) : '—'}</td>
       <td class="num">${a.elev ? fmtInt(a.elev) : '—'}</td>
+      <td class="num muted">${fmtActivityAvgSpeedOrPace(a, true)}</td>
       <td><button class="sm" onclick="openActivityModal('${a.id}')">✏️</button></td>
     </tr>`;
   }
-  if (res.length > 150) tbl += `<tr><td colspan="8" class="muted" style="text-align:center;">Zobrazených prvých 150 z ${res.length} výsledkov — upresnite filter.</td></tr>`;
+  if (res.length > 150) tbl += `<tr><td colspan="9" class="muted" style="text-align:center;">Zobrazených prvých 150 z ${res.length} výsledkov — upresnite filter.</td></tr>`;
   tbl += '</tbody></table>';
   document.getElementById('searchTableWrap').innerHTML = tbl;
 
-  const pCodes = state.db.catalogs.polomCodes || {};
-  const pRows = Object.entries(pCodes).map(([code, desc]) => {
+  const pCodes = Object.assign({}, state.db.catalogs.polomCodes || {});
+  for (const a of state.db.activities) {
+    if (a.polomCode && !(a.polomCode in pCodes)) pCodes[a.polomCode] = a.polomCode;
+  }
+  const pEntries = Object.entries(pCodes);
+  const pRows = pEntries.map(([code, desc]) => {
     const cnt = state.db.activities.filter(a => a.polomCode === code).length;
     return `<tr><td><strong>${esc(code)}</strong></td><td>${esc(desc)}</td><td class="num"><strong>${cnt}</strong></td></tr>`;
   }).join('');
   const allPolomText = state.db.activities.filter(a => (a.title || '').toLowerCase().includes('polom')).length;
-  document.getElementById('polomStatsWrap').innerHTML = `<table><thead><tr><th>Kód</th><th>Variant výstupu</th><th class="num">Počet</th></tr></thead><tbody>${pRows}<tr class="summary-row"><td colspan="2">Všetky výjazdy s "Polom" v názve</td><td class="num">${allPolomText}</td></tr></tbody></table>`;
+  document.getElementById('polomStatsWrap').innerHTML = (pEntries.length || allPolomText > 0)
+    ? `<table><thead><tr><th>Kód</th><th>Variant výstupu</th><th class="num">Počet</th></tr></thead><tbody>${pRows}<tr class="summary-row"><td colspan="2">Všetky výjazdy s "Polom" v názve</td><td class="num">${allPolomText}</td></tr></tbody></table>`
+    : '<div class="muted" style="padding:12px;">Zatiaľ žiadne definované skratky výstupov v databáze.</div>';
 
   const pCounts = {};
   for (const a of state.db.activities) {
@@ -4487,9 +4568,15 @@ function renderSearch() {
 function populateStaticSelects() {
   const bikes = state.db.catalogs.bikes || [];
   const weathers = state.db.catalogs.weathers || [];
-  const partners = state.db.catalogs.partners || [];
+  const partnersSet = new Set(state.db.catalogs.partners || []);
+  const polomMap = Object.assign({}, state.db.catalogs.polomCodes || {});
+  for (const a of state.db.activities) {
+    for (const p of (a.partners || [])) if (p) partnersSet.add(p);
+    if (a.polomCode && !(a.polomCode in polomMap)) polomMap[a.polomCode] = a.polomCode;
+  }
+  const partners = [...partnersSet];
   const cameras = state.db.catalogs.cameras || [];
-  const polom = state.db.catalogs.polomCodes || {};
+  const polom = polomMap;
 
   const curQBike = document.getElementById('qBike').value;
   const curQPartner = document.getElementById('qPartner').value;
@@ -4539,10 +4626,28 @@ function addCatalogBike() {
 function addCatalogPartner() {
   const name = prompt('Meno nového parťáka:');
   if (!name || !name.trim()) return;
-  state.db.catalogs.partners.push(name.trim());
+  if (!Array.isArray(state.db.catalogs.partners)) state.db.catalogs.partners = [];
+  if (!state.db.catalogs.partners.includes(name.trim())) {
+    state.db.catalogs.partners.push(name.trim());
+  }
   persistLocal(true);
   populateStaticSelects();
   renderSearch();
+}
+
+function addCatalogPolomCode() {
+  const code = prompt('Skratka výstupu (napr. M, S, R...):');
+  if (!code || !code.trim()) return;
+  const key = code.trim().toUpperCase();
+  const curDesc = state.db.catalogs.polomCodes?.[key] || '';
+  const desc = prompt(`Popis variantu výstupu pre kód "${key}":`, curDesc);
+  if (desc === null) return;
+  if (!state.db.catalogs.polomCodes || typeof state.db.catalogs.polomCodes !== 'object') state.db.catalogs.polomCodes = {};
+  state.db.catalogs.polomCodes[key] = desc.trim() || key;
+  persistLocal(true);
+  populateStaticSelects();
+  renderSearch();
+  showToast(`Skratka "${key}" uložená do databázy`);
 }
 
 function openActivityModal(id = null, defaultDate = null, defaultCat = 'bike') {
@@ -4558,21 +4663,37 @@ function openActivityModal(id = null, defaultDate = null, defaultCat = 'bike') {
   document.getElementById('actId').value = act?.id || '';
   document.getElementById('actDate').value = act?.date || defaultDate || new Date().toISOString().slice(0, 10);
   const safeDefaultCat = CAT_META[defaultCat] && defaultCat !== 'service' ? defaultCat : 'bike';
-  document.getElementById('actCat').value = act?.category || safeDefaultCat;
+  const initCat = act?.category || safeDefaultCat;
+  document.getElementById('actCat').value = initCat;
   document.getElementById('actTitle').value = act?.title || '';
   document.getElementById('actKm').value = act?.km ?? '';
   document.getElementById('actTime').value = act?.sec ? fmtTime(act.sec) : '';
   document.getElementById('actElev').value = act?.elev ?? '';
   document.getElementById('actTemp').value = act?.temp ?? '';
   document.getElementById('actWeather').value = act?.weather || '';
-  document.getElementById('actBike').value = act?.bike || (act ? '' : 'giant2020');
+  document.getElementById('actBike').value = act?.bike || (act ? '' : (initCat === 'bike' ? 'giant2020' : (initCat === 'indoor' ? 'kura2017' : '')));
   document.getElementById('actCamera').value = act?.camera || '';
   document.getElementById('actMedal').value = act?.medal || '';
   document.getElementById('actPolom').value = act?.polomCode || '';
 
   const m = act?.metrics || {};
-  document.getElementById('mAvgSpeed').value = m.avgSpeed ?? '';
-  document.getElementById('mMaxSpeed').value = m.maxSpeed ?? '';
+  const initMode = isFootCategory(initCat) ? 'pace' : 'speed';
+  applyModalSpeedFieldMeta(initMode);
+  const initKm = Number(act?.km) || 0;
+  const initSec = Number(act?.sec) || 0;
+  if (initMode === 'pace') {
+    const avgKmh = (m.avgSpeed > 0) ? Number(m.avgSpeed) : ((initKm > 0 && initSec > 0) ? (initKm / (initSec / 3600)) : 0);
+    document.getElementById('mAvgSpeed').value = (initKm > 0 && initSec > 0 && !(m.avgSpeed > 0))
+      ? fmtPace(initSec, initKm, false)
+      : (avgKmh > 0 ? speedKmhToPaceStr(avgKmh, false) : '');
+    document.getElementById('mMaxSpeed').value = (m.maxSpeed > 0) ? speedKmhToPaceStr(Number(m.maxSpeed), false) : '';
+  } else {
+    const avgVal = (m.avgSpeed !== null && m.avgSpeed !== undefined && m.avgSpeed !== '')
+      ? m.avgSpeed
+      : ((initKm > 0 && initSec > 0) ? Number((initKm / (initSec / 3600)).toFixed(2)) : '');
+    document.getElementById('mAvgSpeed').value = avgVal;
+    document.getElementById('mMaxSpeed').value = m.maxSpeed ?? '';
+  }
   document.getElementById('mAvgHr').value = m.avgHr ?? '';
   document.getElementById('mMaxHr').value = m.maxHr ?? '';
   document.getElementById('mAvgPower').value = m.avgPower ?? '';
@@ -4606,10 +4727,85 @@ function openActivityModal(id = null, defaultDate = null, defaultCat = 'bike') {
   document.getElementById('activityModal').classList.add('open');
 }
 
+function applyModalSpeedFieldMeta(mode) {
+  state.modalSpeedMode = mode;
+  const lblAvg = document.getElementById('lblAvgSpeed');
+  const lblMax = document.getElementById('lblMaxSpeed');
+  const inpAvg = document.getElementById('mAvgSpeed');
+  const inpMax = document.getElementById('mMaxSpeed');
+  if (!inpAvg || !inpMax) return;
+  if (mode === 'pace') {
+    if (lblAvg) lblAvg.textContent = 'Priem. tempo (min:ss /km)';
+    if (lblMax) lblMax.textContent = 'Najrýchlejšie tempo (/km)';
+    inpAvg.type = 'text';
+    inpAvg.removeAttribute('step');
+    inpAvg.placeholder = 'auto (m:ss)';
+    inpMax.type = 'text';
+    inpMax.removeAttribute('step');
+    inpMax.placeholder = 'm:ss';
+  } else {
+    if (lblAvg) lblAvg.textContent = 'Priem. rýchlosť (km/h)';
+    if (lblMax) lblMax.textContent = 'Max. rýchlosť (km/h)';
+    inpAvg.type = 'number';
+    inpAvg.step = '0.1';
+    inpAvg.placeholder = 'auto';
+    inpMax.type = 'number';
+    inpMax.step = '0.1';
+    inpMax.placeholder = '';
+  }
+}
+
+function recalcModalAvgMetric() {
+  const kmStr = document.getElementById('actKm').value;
+  const timeStr = document.getElementById('actTime').value;
+  const km = parseFloat(kmStr);
+  const sec = parseTimeInput(timeStr);
+  const cat = document.getElementById('actCat').value;
+  const inpAvg = document.getElementById('mAvgSpeed');
+  if (!inpAvg) return;
+  if (km > 0 && sec > 0) {
+    if (isFootCategory(cat)) {
+      inpAvg.value = fmtPace(sec, km, false);
+    } else {
+      inpAvg.value = (km / (sec / 3600)).toFixed(2);
+    }
+  } else if (!kmStr.trim() || !timeStr.trim()) {
+    inpAvg.value = '';
+  }
+}
+
 function onModalCatChange() {
   const cat = document.getElementById('actCat').value;
   if (cat === 'indoor' && !document.getElementById('actBike').value) {
     document.getElementById('actBike').value = 'kura2017';
+  }
+  const prevMode = state.modalSpeedMode || 'speed';
+  const nextMode = isFootCategory(cat) ? 'pace' : 'speed';
+  if (prevMode === nextMode) return;
+
+  const inpAvg = document.getElementById('mAvgSpeed');
+  const inpMax = document.getElementById('mMaxSpeed');
+  const rawAvg = inpAvg ? inpAvg.value : '';
+  const rawMax = inpMax ? inpMax.value : '';
+
+  const avgKmh = prevMode === 'pace' ? parsePaceToKmh(rawAvg) : (rawAvg !== '' ? parseFloat(rawAvg) : null);
+  const maxKmh = prevMode === 'pace' ? parsePaceToKmh(rawMax) : (rawMax !== '' ? parseFloat(rawMax) : null);
+
+  applyModalSpeedFieldMeta(nextMode);
+
+  const km = parseFloat(document.getElementById('actKm').value);
+  const sec = parseTimeInput(document.getElementById('actTime').value);
+  if (km > 0 && sec > 0) {
+    recalcModalAvgMetric();
+  } else if (avgKmh && avgKmh > 0) {
+    inpAvg.value = nextMode === 'pace' ? speedKmhToPaceStr(avgKmh, false) : Number(avgKmh.toFixed(2));
+  } else {
+    inpAvg.value = '';
+  }
+  if (maxKmh && maxKmh > 0) {
+    inpMax.value = nextMode === 'pace' ? speedKmhToPaceStr(maxKmh, false) : Number(maxKmh.toFixed(1));
+  } else {
+    inpMax.value = '';
   }
 }
 
@@ -4629,12 +4825,19 @@ function saveActivityFromModal() {
   const kmVal = numOrNull('actKm');
   const secVal = parseTimeInput(document.getElementById('actTime').value);
   const startTimeStr = document.getElementById('mStartTime').value.trim();
+  const catVal = document.getElementById('actCat').value;
+  const isFoot = isFootCategory(catVal);
+  let avgSpeedVal = isFoot ? parsePaceToKmh(document.getElementById('mAvgSpeed').value) : numOrNull('mAvgSpeed');
+  if (avgSpeedVal === null && kmVal > 0 && secVal > 0) {
+    avgSpeedVal = Number((kmVal / (secVal / 3600)).toFixed(isFoot ? 4 : 2));
+  }
+  const maxSpeedVal = isFoot ? parsePaceToKmh(document.getElementById('mMaxSpeed').value) : numOrNull('mMaxSpeed');
 
   const obj = {
     ...(existing || {}),
     id,
     date,
-    category: document.getElementById('actCat').value,
+    category: catVal,
     title,
     km: kmVal ?? 0,
     sec: secVal,
@@ -4659,8 +4862,8 @@ function saveActivityFromModal() {
     },
     metrics: {
       ...(existing?.metrics || {}),
-      avgSpeed: numOrNull('mAvgSpeed'),
-      maxSpeed: numOrNull('mMaxSpeed'),
+      avgSpeed: avgSpeedVal,
+      maxSpeed: maxSpeedVal,
       avgHr: numOrNull('mAvgHr'),
       maxHr: numOrNull('mMaxHr'),
       avgPower: numOrNull('mAvgPower'),
@@ -4928,13 +5131,22 @@ async function handleGpxFile(file) {
     if (!isEditingExisting) {
       if (parsed.date) document.getElementById('actDate').value = parsed.date;
       if (parsed.category) document.getElementById('actCat').value = parsed.category;
+      const effCat = document.getElementById('actCat').value;
+      const effFoot = isFootCategory(effCat);
+      applyModalSpeedFieldMeta(effFoot ? 'pace' : 'speed');
       if (parsed.title && !document.getElementById('actTitle').value) document.getElementById('actTitle').value = parsed.title;
       if (parsed.km) document.getElementById('actKm').value = parsed.km;
       if (parsed.sec) document.getElementById('actTime').value = fmtTime(parsed.sec);
       if (parsed.elev) document.getElementById('actElev').value = parsed.elev;
       if (parsed.temp !== null && parsed.temp !== undefined) document.getElementById('actTemp').value = parsed.temp;
-      if (parsed.avgSpeed !== null && parsed.avgSpeed !== undefined) document.getElementById('mAvgSpeed').value = parsed.avgSpeed;
-      if (parsed.maxSpeed !== null && parsed.maxSpeed !== undefined) document.getElementById('mMaxSpeed').value = parsed.maxSpeed;
+      if (parsed.avgSpeed !== null && parsed.avgSpeed !== undefined) {
+        document.getElementById('mAvgSpeed').value = effFoot ? speedKmhToPaceStr(parsed.avgSpeed, false) : parsed.avgSpeed;
+      } else if (parsed.km > 0 && parsed.sec > 0) {
+        recalcModalAvgMetric();
+      }
+      if (parsed.maxSpeed !== null && parsed.maxSpeed !== undefined) {
+        document.getElementById('mMaxSpeed').value = effFoot ? speedKmhToPaceStr(parsed.maxSpeed, false) : parsed.maxSpeed;
+      }
       if (parsed.avgHr !== null && parsed.avgHr !== undefined) document.getElementById('mAvgHr').value = parsed.avgHr;
       if (parsed.maxHr !== null && parsed.maxHr !== undefined) document.getElementById('mMaxHr').value = parsed.maxHr;
       if (parsed.avgPower !== null && parsed.avgPower !== undefined) document.getElementById('mAvgPower').value = parsed.avgPower;
@@ -4961,8 +5173,8 @@ async function handleGpxFile(file) {
         { key: 'startTime', label: 'Čas štartu', cur: document.getElementById('mStartTime').value, gpxVal: parsed.startTime, target: 'mStartTime' },
         { key: 'minElev', label: 'Min. n. m.', cur: document.getElementById('mMinElev').value, gpxVal: parsed.minElev, target: 'mMinElev' },
         { key: 'maxElev', label: 'Max. n. m.', cur: document.getElementById('mMaxElev').value, gpxVal: parsed.maxElev, target: 'mMaxElev' },
-        { key: 'avgSpeed', label: 'Priem. rýchlosť', cur: document.getElementById('mAvgSpeed').value, gpxVal: parsed.avgSpeed, target: 'mAvgSpeed' },
-        { key: 'maxSpeed', label: 'Max. rýchlosť', cur: document.getElementById('mMaxSpeed').value, gpxVal: parsed.maxSpeed, target: 'mMaxSpeed' },
+        { key: 'avgSpeed', label: isFootCategory(document.getElementById('actCat').value) ? 'Priem. tempo (/km)' : 'Priem. rýchlosť', cur: document.getElementById('mAvgSpeed').value, gpxVal: isFootCategory(document.getElementById('actCat').value) ? (parsed.avgSpeed ? speedKmhToPaceStr(parsed.avgSpeed, false) : null) : parsed.avgSpeed, target: 'mAvgSpeed' },
+        { key: 'maxSpeed', label: isFootCategory(document.getElementById('actCat').value) ? 'Najrýchlejšie tempo (/km)' : 'Max. rýchlosť', cur: document.getElementById('mMaxSpeed').value, gpxVal: isFootCategory(document.getElementById('actCat').value) ? (parsed.maxSpeed ? speedKmhToPaceStr(parsed.maxSpeed, false) : null) : parsed.maxSpeed, target: 'mMaxSpeed' },
         { key: 'avgHr', label: 'Priem. tep', cur: document.getElementById('mAvgHr').value, gpxVal: parsed.avgHr, target: 'mAvgHr' },
         { key: 'maxHr', label: 'Max. tep', cur: document.getElementById('mMaxHr').value, gpxVal: parsed.maxHr, target: 'mMaxHr' },
         { key: 'avgPower', label: 'Výkon (W)', cur: document.getElementById('mAvgPower').value, gpxVal: parsed.avgPower, target: 'mAvgPower' },
@@ -5002,9 +5214,14 @@ async function handleGpxFile(file) {
 }
 
 function applySelectedGpxDiff() {
+  let kmOrTimeChanged = false;
+  let avgExplicitlySet = false;
   document.querySelectorAll('.gpx-diff-cb:checked').forEach(cb => {
     document.getElementById(cb.dataset.target).value = cb.dataset.val;
+    if (cb.dataset.target === 'actKm' || cb.dataset.target === 'actTime') kmOrTimeChanged = true;
+    if (cb.dataset.target === 'mAvgSpeed') avgExplicitlySet = true;
   });
+  if (kmOrTimeChanged && !avgExplicitlySet) recalcModalAvgMetric();
   const trackCb = document.getElementById('gpxDiffTrackCb');
   if (state.pendingGpx && trackCb) state.pendingGpx.applyTrack = trackCb.checked;
   document.getElementById('gpxDiffBox').style.display = 'none';
@@ -6250,7 +6467,7 @@ function renderGarminCleanupPanel(resetSelection = false) {
   } else {
     let h = `<table><thead><tr>
       <th style="width:32px;"></th><th>Dátum</th><th>Tvoja kronika (zostane zachovaná)</th>
-      <th>Zlý Garmin záznam (odstráni sa)</th><th class="num">Štart</th><th class="num">Max km/h</th><th>Mapa</th>
+      <th>Zlý Garmin záznam (odstráni sa)</th><th class="num">Štart</th><th class="num">Max rýchl./tempo</th><th>Mapa</th>
     </tr></thead><tbody>`;
     for (const item of badList) {
       const a = item.act;
@@ -6263,7 +6480,7 @@ function renderGarminCleanupPanel(resetSelection = false) {
         <td><span class="badge ${cat.cls}">${cat.icon} ${cat.label}</span> <strong>${esc(a.title)}</strong> <span class="muted">(${fmtNum(a.km,1)} km)</span></td>
         <td><span class="diff-bad">${esc(a.garminType)}</span> <span class="muted" style="font-size:11px;">ID: ${a.garminId}</span></td>
         <td class="num muted">${esc(a.startTime || '—')}</td>
-        <td class="num muted">${m.maxSpeed ? fmtNum(m.maxSpeed, 1) : '—'}</td>
+        <td class="num muted">${fmtActivityMaxSpeedOrPace(a, true)}</td>
         <td>${a.track ? '<span class="tag-mini map">🗺️</span>' : '<span class="muted">—</span>'}</td>
       </tr>`;
     }
@@ -8051,9 +8268,7 @@ function renderHeatmapRoutesModal(resetLimit = false) {
   for (const a of shown) {
     const m = a.metrics || {};
     const bikeObj = getBikeObj(a.bike);
-    const spdStr = (a.category === 'run' || a.category === 'walk')
-      ? fmtPace(a.sec, a.km)
-      : (a.sec > 0 && a.km > 0 ? `${fmtNum(a.km / (a.sec / 3600), 1)} km/h` : '—');
+    const spdStr = fmtActivityAvgSpeedOrPace(a, true);
     const hrTemp = [
       m.avgHr ? `❤️ ${m.avgHr}` : '',
       (a.temp !== null && a.temp !== undefined && a.temp !== '') ? `${a.temp}°C` : ''
@@ -8211,7 +8426,7 @@ function parseTableCellSortValue(td) {
   if (dayM) return { empty: false, type: 'num', val: Number(dayM[1]) };
 
   // 8. Pace: "5:12 /km" -> seconds per km
-  const paceM = txt.match(/^(\d{1,2}):(\d{2})\s*\/km/i);
+  const paceM = txt.match(/^(\d{1,3}):(\d{2})\s*\/km/i);
   if (paceM) return { empty: false, type: 'num', val: Number(paceM[1]) * 60 + Number(paceM[2]) };
 
   // 9. Duration HH:MM:SS or MM:SS (standalone or inside parentheses like "12,5 h (12:30:00)")
@@ -8330,7 +8545,7 @@ document.addEventListener('click', e => {
     const cur = state.searchSort || { col: 'date', dir: 'desc' };
     const nextDir = (cur.col === key)
       ? (cur.dir === 'asc' ? 'desc' : 'asc')
-      : (['km', 'sec', 'elev', 'date'].includes(key) ? 'desc' : 'asc');
+      : (['km', 'sec', 'elev', 'speed', 'date'].includes(key) ? 'desc' : 'asc');
     state.searchSort = { col: key, dir: nextDir };
     renderSearch();
     return;
@@ -9306,12 +9521,15 @@ function renderExplorer(resetLimit = false) {
   const sSec = res.reduce((s, a) => s + (Number(a.sec) || 0), 0);
   const sEl = res.reduce((s, a) => s + (Number(a.elev) || 0), 0);
 
+  const expOnlyFoot = (state.explorerCats.size > 0 && [...state.explorerCats].every(isFootCategory))
+    || (res.length > 0 && res.every(a => isFootCategory(a.category)));
+
   document.getElementById('expKpis').innerHTML = `
     <div class="kpi"><span class="kpi-label">Nájdené aktivity</span><span class="kpi-val">${fmtInt(res.length)}</span></div>
     <div class="kpi"><span class="kpi-label">Súčet km</span><span class="kpi-val">${fmtNum(sKm, 1)}</span></div>
     <div class="kpi"><span class="kpi-label">Súčet času</span><span class="kpi-val">${fmtNum(sSec / 3600, 1)} h</span><span class="kpi-sub">${fmtTime(sSec)}</span></div>
     <div class="kpi"><span class="kpi-label">Súčet prevýšenia</span><span class="kpi-val">${fmtInt(sEl)} m</span></div>
-    <div class="kpi"><span class="kpi-label">Priem. rýchlosť</span><span class="kpi-val">${sSec > 0 && sKm > 0 ? fmtNum(sKm / (sSec / 3600), 2) + ' km/h' : '—'}</span></div>
+    <div class="kpi"><span class="kpi-label">${expOnlyFoot ? 'Priem. tempo' : 'Priem. rýchlosť'}</span><span class="kpi-val">${sSec > 0 && sKm > 0 ? (expOnlyFoot ? fmtPace(sSec, sKm) : fmtNum(sKm / (sSec / 3600), 2) + ' km/h') : '—'}</span></div>
   `;
 
   const shown = res.slice(0, state.explorerLimit);
@@ -9325,8 +9543,8 @@ function renderExplorer(resetLimit = false) {
     <th class="num sortable-th" data-sort-key="sec"${dAttr('sec')}>Čas</th>
     <th class="num sortable-th" data-sort-key="elev"${dAttr('elev')}>m</th>
     <th class="num sortable-th" data-sort-key="el10"${dAttr('el10')}>m/10km</th>
-    <th class="num sortable-th" data-sort-key="speed"${dAttr('speed')}>Rýchl.</th>
-    <th class="num sortable-th" data-sort-key="maxSpeed"${dAttr('maxSpeed')}>Max</th>
+    <th class="num sortable-th" data-sort-key="speed"${dAttr('speed')}>${expOnlyFoot ? 'Tempo' : 'Rýchl. / Tempo'}</th>
+    <th class="num sortable-th" data-sort-key="maxSpeed"${dAttr('maxSpeed')}>${expOnlyFoot ? 'Naj. tempo' : 'Max'}</th>
     <th class="num sortable-th" data-sort-key="maxElev"${dAttr('maxElev')}>Max n.m.</th>
     <th class="num sortable-th" data-sort-key="avgHr"${dAttr('avgHr')}>Tep</th>
     <th class="num sortable-th" data-sort-key="temp"${dAttr('temp')}>°C</th>
@@ -9340,9 +9558,8 @@ function renderExplorer(resetLimit = false) {
     const km = Number(a.km) || 0;
     const el = Number(a.elev) || 0;
     const el10 = (km >= 1 && el > 0) ? Math.round((el / km) * 10) : null;
-    const spdStr = (a.category === 'run' || a.category === 'walk')
-      ? fmtPace(a.sec, a.km)
-      : (a.sec > 0 && km > 0 ? fmtNum(km / (a.sec / 3600), 1) : '—');
+    const spdStr = fmtActivityAvgSpeedOrPace(a, true);
+    const maxSpdStr = fmtActivityMaxSpeedOrPace(a, true);
     const tVal = getExplorerMetricValue(a, 'temp');
     const rankBadge = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : String(idx + 1)));
 
@@ -9361,7 +9578,7 @@ function renderExplorer(resetLimit = false) {
       <td class="num">${el > 0 ? fmtInt(el) : '—'}</td>
       <td class="num muted">${el10 !== null ? el10 : '—'}</td>
       <td class="num">${spdStr}</td>
-      <td class="num muted">${m.maxSpeed ? fmtNum(m.maxSpeed, 1) : '—'}</td>
+      <td class="num muted">${maxSpdStr}</td>
       <td class="num muted">${m.maxElev ? fmtInt(m.maxElev) : '—'}</td>
       <td class="num muted">${m.avgHr ? m.avgHr : '—'}</td>
       <td class="num muted">${tVal !== null ? fmtNum(tVal, 1) + '°' : '—'}</td>
@@ -9734,7 +9951,7 @@ function exportRecapPng() {
   // Footer
   ctx.fillStyle = '#64748b';
   ctx.font = '600 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-  ctx.fillText(`Vygenerované v BikeMAP v1.1 · ${new Date().toISOString().slice(0, 10)}`, 50, H - 36);
+  ctx.fillText(`Vygenerované v BikeMAP v1.2 · ${new Date().toISOString().slice(0, 10)}`, 50, H - 36);
 
   const a = document.createElement('a');
   a.href = cv.toDataURL('image/png');
