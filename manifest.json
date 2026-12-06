@@ -2,7 +2,7 @@
   "name": "BikeMAP — Cyklistická a outdoorová kronika",
   "short_name": "BikeMAP",
   "description": "Osobná cyklistická, outdoorová a multi-sport kronika s Garmin importom a heatmapou trás.",
-  "id": "./",
+  "id": "bikemap",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
