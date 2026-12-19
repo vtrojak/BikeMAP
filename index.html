@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BikeMAP v1.2 — Digitálna cyklistická a outdoorová kronika</title>
+  <title>BikeMAP v1.21 — Digitálna cyklistická a outdoorová kronika</title>
   <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png" />
   <link rel="shortcut icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" sizes="512x512" href="./favicon.png" />
@@ -832,7 +832,7 @@
       <img src="./favicon.png" alt="BikeMAP" class="brand-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
       <span style="display:none; font-size:20px;">🚴</span>
       <span>BikeMAP</span>
-      <span class="brand-badge">v1.2</span>
+      <span class="brand-badge">v1.21</span>
       <button id="pwaInstallBtn" class="install-btn" onclick="triggerPwaInstall()" title="Inštalovať BikeMAP ako aplikáciu na plochu PC / mobilu">📲 Inštalovať</button>
     </div>
     <div class="mobile-quick-btns">
@@ -1385,10 +1385,14 @@
           <option value="googleHybrid" selected>🛰️ Google Hybrid (Satelit + cesty)</option>
           <option value="googleSat">🌍 Google Satelit (čistý)</option>
           <option value="googleTerrain">⛰️ Google Terén (reliéf)</option>
+          <option value="mapyOutdoor">🥾 Mapy.com Turistická (API)</option>
+          <option value="mapySat">🌍 Mapy.com Satelitná (API)</option>
+          <option value="mapyHybrid">🛰️ Mapy.com Hybridná (API)</option>
           <option value="cartoDark">🌑 CartoDB Tmavá (max. kontrast)</option>
           <option value="osm">🗺️ OpenStreetMap</option>
           <option value="openTopo">🥾 OpenTopoMap (turistická)</option>
         </select>
+        <button class="sm" id="hmMapyKeyBtn" onclick="openMapyKeyModal()" title="Nastaviť alebo zmeniť API kľúč pre Mapy.com">🔑 Mapy.com API</button>
         <select id="hmStyleSelect" style="font-size:12px; padding:4px 8px;" onchange="onHeatmapStyleChange()">
           <option value="fire" selected>🔥 Heatmapa — Oheň (Strava)</option>
           <option value="neon">⚡ Heatmapa — Neón (Azúrová)</option>
@@ -2149,6 +2153,39 @@
   </div>
 </div>
 
+<!-- MAPY.COM API KEY MODAL (v1.21) -->
+<div id="mapyKeyModal" class="modal-backdrop" onclick="if(event.target===this) closeMapyKeyModal()">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-head">
+      <div>
+        <h3 style="margin:0;">🔑 Mapy.com API kľúč</h3>
+        <div class="card-sub">Pre turistickú, satelitnú a hybridnú podkladovú mapu v heatmape</div>
+      </div>
+      <button class="sm" onclick="closeMapyKeyModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field" style="margin-bottom:10px;">
+        <label>API kľúč (REST API Mapy.com)</label>
+        <div style="display:flex; gap:6px;">
+          <input type="password" id="mapyApiKeyInput" placeholder="Vložte váš Mapy.com API kľúč..." style="flex:1; font-family:var(--mono);" onkeydown="if(event.key==='Enter') saveMapyKeyFromModal()" />
+          <button type="button" class="sm" id="mapyKeyEyeBtn" onclick="toggleMapyKeyVisibility()" title="Zobraziť / skryť kľúč">👁️</button>
+        </div>
+      </div>
+      <div class="card-sub" style="line-height:1.5;">
+        🔒 Kľúč sa ukladá len lokálne do <code>localStorage</code> tohto prehliadača (neukladá sa do <code>bike.data.json</code>).<br/>
+        API kľúč získate na <a href="https://developer.mapy.com/" target="_blank" rel="noopener" style="color:var(--accent);">developer.mapy.com</a>.
+      </div>
+    </div>
+    <div class="modal-foot">
+      <div><button class="danger sm" id="btnRemoveMapyKey" style="display:none;" onclick="removeMapyApiKey()">🗑️ Odstrániť kľúč</button></div>
+      <div style="display:flex; gap:8px;">
+        <button onclick="closeMapyKeyModal()">Zrušiť</button>
+        <button class="primary" onclick="saveMapyKeyFromModal()">💾 Uložiť kľúč</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- MOBILE BOTTOM NAVIGATION BAR & 3x3 SHEET (v1.0) -->
 <div id="mobileNavBackdrop" class="mobile-nav-backdrop" onclick="closeMobileNavSheet()"></div>
 <div id="mobileNavSheet" class="mobile-nav-sheet">
@@ -2212,7 +2249,7 @@ const MONTH_PALETTE = [
 
 function createEmptyDb() {
   return {
-    meta: { version: '1.2', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
+    meta: { version: '1.21', app: 'BikeMAP', updatedAt: new Date().toISOString(), source: 'empty' },
     catalogs: {
       bikes: [
         { id: 'comp1998',  name: 'Comp 1998',              type: 'mtb',    year: 1998, color: '#94a3b8' },
@@ -2460,7 +2497,7 @@ function refreshDbSizeEstimate() {
 
 function persistLocal(incrementDirty = false) {
   if (incrementDirty) state.dirtyCount++;
-  state.db.meta.version = '1.2';
+  state.db.meta.version = '1.21';
   state.db.meta.updatedAt = new Date().toISOString();
   try { localStorage.setItem(LS_DIRTY_KEY, String(state.dirtyCount)); } catch (e) {}
   refreshDbSizeEstimate();
@@ -7470,6 +7507,8 @@ function applyGarminImport() {
 /* ============================================================================
    22. VISUAL GPX HEATMAP ENGINE (LEAFLET + GOOGLE HYBRID + FAST CANVAS)
    ============================================================================ */
+const LS_MAPYCOM_KEY = 'bikemap_mapycom_apikey_v1';
+
 const HM_BASEMAPS = {
   googleHybrid: {
     url: 'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
@@ -7482,6 +7521,36 @@ const HM_BASEMAPS = {
   googleTerrain: {
     url: 'https://mt{s}.google.com/vt/lyrs=p&x={x}&y={y}&z={z}',
     opts: { subdomains: ['0', '1', '2', '3'], maxZoom: 20, attribution: 'Terrain &copy; Google' }
+  },
+  mapyOutdoor: {
+    provider: 'mapycom',
+    mapsets: ['outdoor'],
+    opts: {
+      minZoom: 0,
+      maxNativeZoom: 19,
+      maxZoom: 20,
+      attribution: '<a href="https://api.mapy.com/copyright" target="_blank" rel="noopener">&copy; Seznam.cz a.s. a ďalší</a>'
+    }
+  },
+  mapySat: {
+    provider: 'mapycom',
+    mapsets: ['aerial'],
+    opts: {
+      minZoom: 0,
+      maxNativeZoom: 19,
+      maxZoom: 20,
+      attribution: '<a href="https://api.mapy.com/copyright" target="_blank" rel="noopener">&copy; Seznam.cz a.s. a ďalší</a>'
+    }
+  },
+  mapyHybrid: {
+    provider: 'mapycom',
+    mapsets: ['aerial', 'names-overlay'],
+    opts: {
+      minZoom: 0,
+      maxNativeZoom: 19,
+      maxZoom: 20,
+      attribution: '<a href="https://api.mapy.com/copyright" target="_blank" rel="noopener">&copy; Seznam.cz a.s. a ďalší</a>'
+    }
   },
   cartoDark: {
     url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
@@ -7500,6 +7569,9 @@ const HM_BASEMAPS = {
 const hmState = {
   map: null,
   tileLayer: null,
+  mapyLogoControl: null,
+  pendingMapyBasemap: null,
+  mapyErrShown: false,
   canvasLayer: null,
   basemap: 'googleHybrid',
   style: 'fire',
@@ -7637,14 +7709,141 @@ function initHeatmapLeaflet() {
   return true;
 }
 
-function setHeatmapBasemap(key) {
-  hmState.basemap = HM_BASEMAPS[key] ? key : 'googleHybrid';
-  const sel = document.getElementById('hmBasemapSelect');
-  if (sel) sel.value = hmState.basemap;
+function getMapyApiKey() {
+  try { return (localStorage.getItem(LS_MAPYCOM_KEY) || '').trim(); } catch (e) { return ''; }
+}
+
+function updateMapyKeyBtnState() {
+  const btn = document.getElementById('hmMapyKeyBtn');
+  if (!btn) return;
+  const hasKey = !!getMapyApiKey();
+  btn.textContent = hasKey ? '🔑 Mapy.com API ✓' : '🔑 Mapy.com API';
+  btn.style.borderColor = hasKey ? 'rgba(34, 197, 94, 0.55)' : '';
+  btn.style.color = hasKey ? 'var(--green)' : '';
+}
+
+function openMapyKeyModal(pendingKey = null) {
+  hmState.pendingMapyBasemap = pendingKey;
+  const key = getMapyApiKey();
+  const inp = document.getElementById('mapyApiKeyInput');
+  inp.type = 'password';
+  inp.value = key;
+  document.getElementById('btnRemoveMapyKey').style.display = key ? 'inline-flex' : 'none';
+  document.getElementById('mapyKeyModal').classList.add('open');
+  setTimeout(() => inp.focus(), 50);
+}
+
+function closeMapyKeyModal() {
+  hmState.pendingMapyBasemap = null;
+  closeModal('mapyKeyModal');
+}
+
+function toggleMapyKeyVisibility() {
+  const inp = document.getElementById('mapyApiKeyInput');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function saveMapyKeyFromModal() {
+  const val = (document.getElementById('mapyApiKeyInput').value || '').trim();
+  if (!val) {
+    alert('Zadajte prosím platný Mapy.com API kľúč (alebo použite tlačidlo Odstrániť kľúč).');
+    return;
+  }
+  try { localStorage.setItem(LS_MAPYCOM_KEY, val); } catch (e) {}
+  updateMapyKeyBtnState();
+  const target = hmState.pendingMapyBasemap || (HM_BASEMAPS[hmState.basemap]?.provider === 'mapycom' ? hmState.basemap : null);
+  hmState.pendingMapyBasemap = null;
+  closeModal('mapyKeyModal');
+  showToast('Mapy.com API kľúč uložený lokálne v prehliadači');
+  if (target) setHeatmapBasemap(target);
+}
+
+function removeMapyApiKey() {
+  try { localStorage.removeItem(LS_MAPYCOM_KEY); } catch (e) {}
+  hmState.pendingMapyBasemap = null;
+  updateMapyKeyBtnState();
+  closeModal('mapyKeyModal');
+  if (HM_BASEMAPS[hmState.basemap]?.provider === 'mapycom') {
+    setHeatmapBasemap('googleHybrid');
+  }
+  showToast('Mapy.com API kľúč odstránený');
+}
+
+function toggleMapyLogoControl(show) {
   if (!hmState.map || typeof L === 'undefined') return;
-  if (hmState.tileLayer) hmState.map.removeLayer(hmState.tileLayer);
-  const cfg = HM_BASEMAPS[hmState.basemap];
-  hmState.tileLayer = L.tileLayer(cfg.url, cfg.opts).addTo(hmState.map);
+  if (show) {
+    if (!hmState.mapyLogoControl) {
+      const MapyLogo = L.Control.extend({
+        options: { position: 'bottomright' },
+        onAdd() {
+          const div = L.DomUtil.create('div');
+          div.style.marginBottom = '2px';
+          const a = L.DomUtil.create('a', '', div);
+          a.href = 'https://mapy.com/';
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.innerHTML = '<img src="https://api.mapy.com/img/api/logo.svg" alt="Mapy.com" style="height:22px; display:block; filter:drop-shadow(0 1px 3px rgba(0,0,0,0.65));" />';
+          L.DomEvent.disableClickPropagation(a);
+          return div;
+        }
+      });
+      hmState.mapyLogoControl = new MapyLogo();
+    }
+    if (!hmState.mapyLogoControl._map) {
+      hmState.mapyLogoControl.addTo(hmState.map);
+    }
+  } else if (hmState.mapyLogoControl && hmState.mapyLogoControl._map) {
+    hmState.map.removeControl(hmState.mapyLogoControl);
+  }
+}
+
+function setHeatmapBasemap(key) {
+  const targetKey = HM_BASEMAPS[key] ? key : 'googleHybrid';
+  const cfg = HM_BASEMAPS[targetKey];
+  const sel = document.getElementById('hmBasemapSelect');
+
+  if (cfg.provider === 'mapycom') {
+    const apiKey = getMapyApiKey();
+    if (!apiKey) {
+      if (sel) sel.value = hmState.basemap;
+      openMapyKeyModal(targetKey);
+      return;
+    }
+  }
+
+  hmState.basemap = targetKey;
+  if (sel) sel.value = hmState.basemap;
+  updateMapyKeyBtnState();
+  if (!hmState.map || typeof L === 'undefined') return;
+
+  if (hmState.tileLayer) {
+    hmState.map.removeLayer(hmState.tileLayer);
+    hmState.tileLayer = null;
+  }
+
+  if (cfg.provider === 'mapycom') {
+    const apiKey = encodeURIComponent(getMapyApiKey());
+    hmState.mapyErrShown = false;
+    const layers = cfg.mapsets.map((mapset, idx) => {
+      const url = `https://api.mapy.com/v1/maptiles/${mapset}/256/{z}/{x}/{y}?apikey=${apiKey}&lang=sk`;
+      const layerOpts = idx === 0
+        ? { ...cfg.opts, zIndex: 1 }
+        : { minZoom: cfg.opts.minZoom, maxNativeZoom: cfg.opts.maxNativeZoom, maxZoom: cfg.opts.maxZoom, attribution: '', zIndex: idx + 1 };
+      const tl = L.tileLayer(url, layerOpts);
+      tl.on('tileerror', () => {
+        if (!hmState.mapyErrShown) {
+          hmState.mapyErrShown = true;
+          showToast('⚠️ Mapy.com dlaždice sa nenačítali — skontrolujte platnosť API kľúča alebo limit');
+        }
+      });
+      return tl;
+    });
+    hmState.tileLayer = layers.length === 1 ? layers[0].addTo(hmState.map) : L.layerGroup(layers).addTo(hmState.map);
+    toggleMapyLogoControl(true);
+  } else {
+    hmState.tileLayer = L.tileLayer(cfg.url, cfg.opts).addTo(hmState.map);
+    toggleMapyLogoControl(false);
+  }
   applyHeatmapDimmer();
 }
 
@@ -7932,6 +8131,7 @@ function updateHeatmapDataAndDraw() {
 }
 
 function renderHeatmapView() {
+  updateMapyKeyBtnState();
   renderHeatmapFilterControls();
   const ok = initHeatmapLeaflet();
   updateHeatmapDataAndDraw();
@@ -9951,7 +10151,7 @@ function exportRecapPng() {
   // Footer
   ctx.fillStyle = '#64748b';
   ctx.font = '600 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-  ctx.fillText(`Vygenerované v BikeMAP v1.2 · ${new Date().toISOString().slice(0, 10)}`, 50, H - 36);
+  ctx.fillText(`Vygenerované v BikeMAP v1.21 · ${new Date().toISOString().slice(0, 10)}`, 50, H - 36);
 
   const a = document.createElement('a');
   a.href = cv.toDataURL('image/png');
